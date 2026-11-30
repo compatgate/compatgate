@@ -244,7 +244,8 @@ jobs:
     uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
 
   # The one required check of the ruleset of `main`: a new or renamed job needs no change of the ruleset, and a job
-  # skipped by mistake cannot pass as a required check. Only the jobs that skip on purpose may skip.
+  # skipped by mistake cannot pass as a required check. Only the jobs that skip on purpose may skip. Any other result
+  # fails: a list of bad results missed `abandoned`, which a reusable workflow gets when a runner never takes a job.
   result:
     name: CI result
     needs: [check, node, eslint-9, package, deny, intents, zizmor, dependency-review, changes, build]
@@ -257,6 +258,6 @@ jobs:
         run: |
           echo "$NEEDS" | jq -e '
             to_entries
-            | map(select(.value.result == "failure" or .value.result == "cancelled"
-                or (.value.result == "skipped" and ([.key] | inside(["dependency-review", "intents", "changes", "build"]) | not))))
+            | map(select(.value.result != "success"
+                and (.value.result != "skipped" or ([.key] | inside(["dependency-review", "intents", "changes", "build"]) | not))))
             | if length == 0 then true else (map("\(.key): \(.value.result)") | join("\n") | halt_error) end'
