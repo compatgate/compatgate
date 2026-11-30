@@ -60,13 +60,13 @@
   },
   "devDependencies": {
     "@compatgate/test-utils": "workspace:*",
-    "@emnapi/core": "2.0.0-alpha.6",
-    "@emnapi/runtime": "2.0.0-alpha.6",
+    "@emnapi/core": "2.0.0-beta.3",
+    "@emnapi/runtime": "2.0.0-beta.3",
     "@napi-rs/cli": "catalog:",
-    "@napi-rs/wasm-runtime": "^1.2.5",
+    "@napi-rs/wasm-runtime": "^1.2.7",
     "@types/node": "catalog:",
     "ajv": "8.20.0",
-    "emnapi": "2.0.0-alpha.6",
+    "emnapi": "2.0.0-beta.3",
     "typescript": "catalog:"
   },
   "napi": {
