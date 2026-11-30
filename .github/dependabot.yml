@@ -16,3 +16,38 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+
+  # The npm packages of the workspace. A production update reaches a project and needs a change intent; a
+  # development one does not, so they come apart.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      production:
+        dependency-type: production
+        patterns: ['*']
+      development:
+        dependency-type: development
+        patterns: ['*']
+    # `build(deps): …` and `build(deps-dev): …`.
+    commit-message:
+      prefix: build
+      include: scope
+
+  # The crates. Every update changes Cargo.lock, which the binary of @compatgate/core links, so each one needs a
+  # change intent: one PR for all.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      crates:
+        patterns: ['*']
+    commit-message:
+      prefix: build
+      include: scope
