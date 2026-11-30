@@ -55,7 +55,7 @@
     "prepublishOnly": "echo Publish through release.yml: it packs the packages as npm serves them. && exit 1"
   },
   "dependencies": {
-    "browserslist": "^4.29.3",
+    "browserslist": "^4.29.6",
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
