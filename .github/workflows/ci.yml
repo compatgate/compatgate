@@ -152,9 +152,22 @@ jobs:
           node-version: 24
       # A change that reaches a project needs a change intent, `none` included: a release is never forgotten, and
       # skipping one is a recorded decision.
-      - run: node scripts/check-intents.js "origin/$BASE"
-        env:
-          BASE: ${{ github.base_ref }}
+      # `$/` of GitHub fails actionlint 1.7.12.
+      - uses: ./.github/actions/change-intents # zizmor: ignore[self-repository]
+        with:
+          base: origin/${{ github.base_ref }}
+          # Inside the packages: the files that stay in the repository. The manifests count by their fields.
+          ignore: |
+            **/test/**
+            **/CHANGELOG.md
+            **/tsconfig.test.json
+            **/package.json
+          # The binary of @compatgate/core comes from the crates of the workspace, and its THIRD-PARTY-LICENSE from
+          # cargo-about. The lockfile counts too: a binary links the versions it pins.
+          extra: >-
+            {"@compatgate/core": {
+              "include": ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/**", "about.toml", "about.hbs"],
+              "exclude": ["crates/**/tests/**", "crates/**/benches/**"]}}
 
   zizmor:
     name: Workflows (zizmor)
