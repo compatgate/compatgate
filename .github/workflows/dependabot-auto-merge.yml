@@ -23,11 +23,24 @@ jobs:
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      # Actions, development tools and updates of the lockfile do not reach a project. A direct production dependency
-      # waits for the owner: it needs a change intent, which the check Change intents of CI asks for.
-      - if: >-
-          startsWith(github.head_ref, 'dependabot/github_actions/')
-          || steps.metadata.outputs.dependency-type != 'direct:production'
+      # Every update of the PR must be safe to take unread: a patch or a minor of a stable version (from 1.0, no
+      # prerelease: a minor of 0.x breaks the API as a major does), with the same maintainers, and not a direct
+      # production dependency of npm, which needs a change intent; an action reaches no project. The actions of
+      # compatgate are code of this organization. A group reports only its largest update type, so each update is
+      # checked. Anything else waits for the owner.
+      - id: safe
+        env:
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          jq -e 'length > 0 and all(.[];
+            (.dependencyName | startswith("compatgate/"))
+            or ((.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor")
+              and (.prevVersion | test("^v?0[.]") | not)
+              and (.newVersion | test("-") | not)
+              and (.maintainerChanges | not)
+              and (.dependencyType != "direct:production" or .packageEcosystem == "github_actions")))' <<< "$UPDATES" > /dev/null \
+            && echo safe=true >> "$GITHUB_OUTPUT" || echo safe=false >> "$GITHUB_OUTPUT"
+      - if: steps.safe.outputs.safe == 'true'
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
