@@ -121,8 +121,8 @@ jobs:
       - run: node scripts/pack-check.js
       - run: |
           for name in core eslint bundler; do
-            npx --yes publint@0.3.25 packages/$name --strict
-            npx --yes @arethetypeswrong/cli@0.18.5 --pack packages/$name --profile esm-only
+            pnpm dlx publint@0.3.25 packages/$name --strict
+            pnpm dlx @arethetypeswrong/cli@0.18.5 --pack packages/$name --profile esm-only
           done
 
   deny:
