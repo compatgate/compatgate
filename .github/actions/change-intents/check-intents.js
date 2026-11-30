@@ -44,6 +44,68 @@ export function consumerFieldsChanged(before, after) {
   );
 }
 
+// The fields of a manifest whose `catalog:` versions come from pnpm-workspace.yaml when pnpm packs the package.
+const DEPENDENCY_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
+
+/**
+ * The default catalog of pnpm-workspace.yaml: the entries indented under `catalog:`. pnpm writes their versions into
+ * the packed manifest, so a change there changes what a project gets as much as a change of package.json does.
+ */
+export function parseCatalog(workspace) {
+  const catalog = {};
+  let inside = false;
+  for (const line of workspace.split(/\r?\n/)) {
+    if (/^\S/.test(line)) {
+      inside = /^catalog:\s*$/.test(line);
+    } else if (inside) {
+      const entry = /^\s+(['"]?)([^'"\s]+)\1:\s*(\S+)/.exec(line);
+      if (entry) {
+        catalog[entry[2]] = entry[3].replace(/^(['"])(.*)\1$/, '$2');
+      }
+    }
+  }
+  return catalog;
+}
+
+/** The manifest as pnpm packs it: each `catalog:` version of a dependency field replaced by its catalog entry. */
+export function withCatalog(manifest, catalog) {
+  const resolved = { ...manifest };
+  for (const field of DEPENDENCY_FIELDS) {
+    if (manifest[field] !== undefined) {
+      resolved[field] = Object.fromEntries(
+        Object.entries(manifest[field]).map(([name, version]) => [
+          name,
+          version === 'catalog:' || version === 'catalog:default' ? (catalog[name] ?? version) : version,
+        ]),
+      );
+    }
+  }
+  return resolved;
+}
+
+/**
+ * The published packages that own a changed file which ships: each file belongs to the deepest package directory
+ * that holds it, `''` being the root of the repository. A file of a private package counts for nobody.
+ */
+export function changedByFiles(projects, files, ignore) {
+  const changed = new Set();
+  for (const file of files) {
+    if (ignore.some(glob => matchesGlob(file, glob))) {
+      continue;
+    }
+    const owner = projects
+      .filter(project => project.dir === '' || file.startsWith(`${project.dir}/`))
+      .reduce(
+        (best, project) => (best === undefined || project.dir.length > best.dir.length ? project : best),
+        undefined,
+      );
+    if (owner !== undefined && !owner.private) {
+      changed.add(owner.name);
+    }
+  }
+  return [...changed];
+}
+
 /** The packages that a changed file outside their directory builds into, such as the crates of a native binary. */
 export function extraPackages(extra, files) {
   return Object.entries(extra)
@@ -116,30 +178,45 @@ export function readConfig(env) {
 export function main(env, io, out = console) {
   const { target, ignore, extra } = readConfig(env);
   const base = io.git(['merge-base', target, 'HEAD']).trim();
-  const changedByPath = io
-    .projects(['--filter', `[${base}]`, ...ignore.flatMap(glob => ['--changed-files-ignore-pattern', glob])])
-    .filter(project => !project.private)
-    .map(project => project.name);
-  const manifests = io
-    .projects([])
+  // The base lacks a file that the PR adds: then it has no package or no catalog there.
+  const atBase = file => {
+    try {
+      return io.git(['show', `${base}:${file}`]);
+    } catch {
+      return undefined;
+    }
+  };
+  const read = file => {
+    try {
+      return io.read(join(io.root, file));
+    } catch {
+      return undefined;
+    }
+  };
+  const catalogBefore = parseCatalog(atBase('pnpm-workspace.yaml') ?? '');
+  const catalogAfter = parseCatalog(read('pnpm-workspace.yaml') ?? '');
+  const projects = io.projects().map(project => ({
+    ...project,
+    dir: relative(io.root, project.path).split(sep).join('/'),
+  }));
+  const manifests = projects
     .filter(project => !project.private)
     .map(project => {
-      const file = relative(io.root, join(project.path, 'package.json')).split(sep).join('/');
-      let before;
-      try {
-        before = JSON.parse(io.git(['show', `${base}:${file}`]));
-      } catch {
-        // The base lacks the package: it is new.
-      }
-      return { before, after: JSON.parse(io.read(join(project.path, 'package.json'))) };
+      const file = project.dir === '' ? 'package.json' : `${project.dir}/package.json`;
+      const before = atBase(file);
+      return {
+        before: before === undefined ? undefined : withCatalog(JSON.parse(before), catalogBefore),
+        after: withCatalog(JSON.parse(read(file)), catalogAfter),
+      };
     });
   const lines = output => output.split('\n').filter(Boolean);
   const files = lines(io.git(['diff', '--name-only', `${base}...HEAD`]));
+  const changedByPath = changedByFiles(projects, files, ignore);
   const intentTexts = lines(
     io.git(['diff', '--name-only', '--diff-filter=A', `${base}...HEAD`, '--', '.changeset/*.md']),
   )
     .filter(file => file !== '.changeset/README.md')
-    .map(file => io.read(join(io.root, file)));
+    .map(read);
   const missing = decide({ changedByPath, manifests, intentTexts, extra, files });
   if (missing.length === 0) {
     out.log('Every changed package has a change intent.');
@@ -159,7 +236,7 @@ function repositoryIo(root) {
   return {
     root,
     git: args => run('git', args),
-    projects: filter => JSON.parse(run('pnpm', ['ls', '-r', '--depth', '-1', '--json', ...filter])),
+    projects: () => JSON.parse(run('pnpm', ['ls', '-r', '--depth', '-1', '--json'])),
     read: file => readFileSync(file, 'utf8'),
   };
 }
