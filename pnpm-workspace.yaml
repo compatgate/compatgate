@@ -20,6 +20,20 @@ catalog:
   vue: ^3.5.43
   webpack: ^5.111.1
 
+# Minutes that a release must age before pnpm installs it: the default of pnpm 12, set here so that it is visible.
+minimumReleaseAge: 1440
+# An install fails when a version proves its origin less than the versions before it, such as a release from a laptop
+# by token after releases from CI with provenance: the trace of a hijacked account of a maintainer.
+trustPolicy: no-downgrade
+# Minutes after which a release is no longer checked: 60 days, beyond the longest cooldown of Dependabot (30 days for
+# a major). The danger is in new releases; an old one proved itself, and some came from a person before their package
+# moved to trusted publishing.
+trustPolicyIgnoreAfter: 86400
+# Checked by hand: verdaccio 6.10.5 came, like 6.10.3 and 6.10.4, from the trusted publisher of its GitHub workflow,
+# but without the provenance that they carry. A dev tool of the smoke check; 7.x carries provenance again.
+trustPolicyExclude:
+  - verdaccio@6.10.5
+
 allowBuilds:
   esbuild: true
   # The postinstall only checks the native binary; the platform package installs it.
