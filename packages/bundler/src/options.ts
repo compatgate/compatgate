@@ -98,7 +98,7 @@ export function createFilter(options: CompatgateBundlerOptions, baseDir: string)
 // escaped: a directory such as `app (1)` must match itself, not act as a glob.
 function matchers(pattern: FilterPattern | undefined, baseDir: string): Array<(path: string) => boolean> {
   const patterns = pattern === undefined ? [] : Array.isArray(pattern) ? pattern : [pattern];
-  const base = toPosix(resolve(baseDir)).replace(/[-^$*+?.()|[\]{}!@#]/g, '\\$&');
+  const base = toPosix(resolve(baseDir)).replace(/[-\\^$*+?.()|[\]{}!@#]/g, '\\$&');
   return patterns.map(item => {
     if (item instanceof RegExp) {
       return path => {
