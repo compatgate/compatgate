@@ -25,5 +25,7 @@ run `pnpm generate` and commit the result.
 
 - A change of a published package records a change intent: run `pnpm change`, pick the packages and the bump, and
   commit the file in `.changeset/` with the change. The release workflow turns the intents into versions and
-  changelogs.
+  changelogs. For a change of a package that needs no release, record the bump `none`. The check Change intents of
+  CI fails a PR that changes a package without one; tests, `devDependencies` and the files outside the packages do
+  not count, except the crates, the Cargo files and the license templates, which build into `@compatgate/core`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
