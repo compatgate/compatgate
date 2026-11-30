@@ -2,7 +2,8 @@
 
 ## Setup
 
-- Node.js 24 and pnpm 12.9.1: `corepack enable` picks the version of `packageManager`.
+- Node.js 24 and pnpm 12: `devEngines.packageManager` names pnpm, and pnpm downloads the locked version when another
+  one runs. npm and npx refuse to run in the root of the repository.
 - Rust: rustup installs the toolchain of `rust-toolchain.toml`.
 - cargo-about 0.9.2, only for `pnpm third-party`, which writes the licenses of the crates of the binary:
   `cargo install cargo-about@0.9.2 --features cli --locked`. CI pins the same version.

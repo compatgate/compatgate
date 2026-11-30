@@ -117,6 +117,8 @@ export async function startRegistry(directory) {
       // npm takes a prerelease such as 0.1.0-next.0 only with a tag; the check installs by version, so any tag will do.
       const args = ['publish', path, '--userconfig', npmrc, '--registry', url, '--ignore-scripts', '--tag', 'smoke'];
       const run = spawnSync(npm, args, {
+        // Outside the repository: npm refuses to run under the root package.json, whose devEngines names pnpm.
+        cwd: root,
         encoding: 'utf8',
         shell: windows,
       });

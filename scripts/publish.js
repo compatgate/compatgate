@@ -6,6 +6,7 @@
 //   node scripts/publish.js publish <dir>   the tarballs of <dir>, under the npm tag of NPM_CONFIG_TAG
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +84,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             'npm',
             ['publish', join(root, entry.file), '--access', 'public', '--ignore-scripts', '--tag', tag],
             {
+              // Outside the repository: npm looks up the nearest package.json, and the root one names pnpm in
+              // devEngines, which npm refuses to run under.
+              cwd: tmpdir(),
               stdio: 'inherit',
             },
           ),
