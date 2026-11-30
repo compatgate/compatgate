@@ -1,0 +1,34 @@
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions: {}
+
+# One run per PR: a newer push of Dependabot replaces the older run.
+concurrency:
+  group: dependabot-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: Auto-merge
+    # The author of the PR, not the actor of the run: a rerun by another user changes the actor.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # `gh pr merge --auto` turns on the auto-merge of the PR. The ruleset of main still waits for CI result.
+    permissions:
+      contents: write # the squash merge writes main
+      pull-requests: write # auto-merge is a setting of the PR
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # Actions, development tools and updates of the lockfile do not reach a project. A direct production dependency
+      # waits for the owner: it needs a change intent, which the check Change intents of CI asks for.
+      - if: >-
+          startsWith(github.head_ref, 'dependabot/github_actions/')
+          || steps.metadata.outputs.dependency-type != 'direct:production'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
