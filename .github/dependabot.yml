@@ -8,10 +8,11 @@ updates:
     # A new release waits seven days, time for the community to find a compromised or broken one.
     cooldown:
       default-days: 7
-    # One PR for all actions.
+    # One PR for the minor and patch updates of all actions; a major one comes alone and waits for the owner.
     groups:
       actions:
         patterns: ['*']
+        update-types: [minor, patch]
     # `ci(deps): …`: the change touches only workflows, and the scope marks an automated update.
     commit-message:
       prefix: ci
@@ -23,19 +24,27 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release waits before Dependabot offers it, longer the larger it is: time for the community to find a
+    # compromised or broken one.
     cooldown:
       default-days: 7
+      semver-patch-days: 3
+      semver-minor-days: 7
+      semver-major-days: 30
     ignore:
       # The major of @types/node follows `.nvmrc`, not the newest Node: a test keeps the two together.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+    # The groups take minor and patch updates; a major one comes alone and waits for the owner.
     groups:
       production:
         dependency-type: production
         patterns: ['*']
+        update-types: [minor, patch]
       development:
         dependency-type: development
         patterns: ['*']
+        update-types: [minor, patch]
     # `build(deps): …` and `build(deps-dev): …`.
     commit-message:
       prefix: build
@@ -47,11 +56,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release waits before Dependabot offers it, longer the larger it is: time for the community to find a
+    # compromised or broken one.
     cooldown:
       default-days: 7
+      semver-patch-days: 3
+      semver-minor-days: 7
+      semver-major-days: 30
     groups:
       crates:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: build
       include: scope
