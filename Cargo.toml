@@ -13,7 +13,7 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 compatgate = { path = "crates/compatgate" }
-browserslist-rs = "0.21"
+browserslist-rs = "0.22"
 globset = "0.4"
 # Finds line terminators in `LineIndex`. oxc already depends on it.
 memchr = "2"
@@ -21,12 +21,12 @@ napi = "3"
 napi-build = "2"
 napi-derive = "3"
 # All oxc crates must have the same version.
-oxc_allocator = "0.152"
-oxc_ast = "0.152"
-oxc_parser = "0.152"
-oxc_regular_expression = "0.152"
-oxc_semantic = "0.152"
-oxc_span = "0.152"
+oxc_allocator = "0.160"
+oxc_ast = "0.160"
+oxc_parser = "0.160"
+oxc_regular_expression = "0.160"
+oxc_semantic = "0.160"
+oxc_span = "0.160"
 serde_json = "1"
 
 [workspace.lints.clippy]
