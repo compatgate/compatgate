@@ -10,6 +10,10 @@
   dir: packages/bundler
   intents:
     - modern-deers-judge
+"@compatgate/bundler@0.2.2":
+  dir: packages/bundler
+  intents:
+    - modern-wombats-attack
 "@compatgate/core@0.1.0":
   dir: packages/core
   intents:
@@ -22,6 +26,15 @@
   dir: packages/core
   intents:
     - old-plums-pay
+"@compatgate/core@0.2.2":
+  dir: packages/core
+  intents:
+    - big-geckos-yawn
+    - clean-socks-smoke
+    - large-cats-roll
+    - spicy-pots-behave
+    - tiny-boxes-argue
+    - tiny-wolves-swim
 "@compatgate/eslint@0.1.0":
   dir: packages/eslint
   intents:
