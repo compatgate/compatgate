@@ -69,6 +69,10 @@ updates:
       semver-minor-days: 7
       semver-major-days: 30
     groups:
+      # The oxc crates share one version, and a release of 0.x changes their API: they come together, with the
+      # fixes of the code pushed to the PR. The other crates join `crates`.
+      oxc:
+        patterns: ['oxc_*']
       crates:
         patterns: ['*']
         update-types: [minor, patch]

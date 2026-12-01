@@ -46,7 +46,7 @@ pub fn property<'a>(member: &MemberExpression<'a>) -> Option<&'a str> {
 /// `b` in `a['b']`: the key when it is a string.
 fn computed_name<'a>(member: &ComputedMemberExpression<'a>) -> Option<&'a str> {
     match member.expression.get_inner_expression() {
-        Expression::StringLiteral(name) => Some(name.value.as_str()),
+        Expression::StringLiteral(name) => name.value.as_str(),
         _ => None,
     }
 }
@@ -55,7 +55,7 @@ fn computed_name<'a>(member: &ComputedMemberExpression<'a>) -> Option<&'a str> {
 pub fn key_name<'a>(key: &PropertyKey<'a>) -> Option<&'a str> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.as_str()),
-        PropertyKey::StringLiteral(literal) => Some(literal.value.as_str()),
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => literal.value.as_str(),
         _ => None,
     }
 }
