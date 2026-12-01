@@ -13,7 +13,7 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 compatgate = { path = "crates/compatgate" }
-browserslist-rs = "0.21"
+browserslist-rs = "0.22"
 globset = "0.4"
 # Finds line terminators in `LineIndex`. oxc already depends on it.
 memchr = "2"
