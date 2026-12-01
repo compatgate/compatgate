@@ -85,9 +85,9 @@ record of every module the partial findings show one by one:
   the warnings of a module from its memory cache again. At the end of a build with a record of every module, the
   plugin removes these warnings and adds the summaries. In production mode webpack does not emit a build with
   errors, and the summary comes with the emit: such a build shows the partial findings one by one. The first
-  build of a process with the persistent cache has no records of the modules from the cache. The persistent
-  cache of rspack does not give the warnings of a module again, of any loader: such a build shows the partial
-  findings of the built modules only.
+  build of a process with the persistent cache has no records of the modules from the cache. Before rspack
+  2.3.2 its persistent cache does not give the warnings of a module again, of any loader: such a build shows the
+  partial findings of the built modules only.
 - **Rollup, Rolldown and the build of Vite.** The plugin keeps the partial findings until the end of the build.
   A build that fails shows the findings of its checked modules one by one.
 - **The dev server of Vite.** It has no end of a build: a module warns of its partial findings at once.

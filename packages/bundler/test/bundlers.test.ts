@@ -190,8 +190,8 @@ for (const bundler of [rspackBundler, webpackBundler] satisfies Bundler[]) {
       // The next compiler builds the edited module and takes the others from the cache.
       editFile(join(root, 'src/b.ts'), `${PARTIAL_PROJECT['src/b.ts']}\n`);
       const messages = texts((await bundler.build(root, PARTIAL_OPTIONS, { cache: 'filesystem' })).warnings);
-      // The persistent cache of rspack does not give the warnings of a module again, from any loader.
-      assert.equal(messages.length, bundler.name === 'rspack' ? 3 : 7, messages.join('\n'));
+      // The modules from the cache give their warnings again: rspack does it from 2.3.2, before it gave 3 of 7.
+      assert.equal(messages.length, 7, messages.join('\n'));
       assert.ok(
         messages.every(message => /^\[compatgate\/partial\] src\/[ab]\.ts:\d+:\d+ /.test(message)),
         messages.join('\n'),
