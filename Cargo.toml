@@ -21,7 +21,7 @@ napi = "3"
 napi-build = "2"
 napi-derive = "3"
 # All oxc crates must have the same version.
-oxc_allocator = "0.152"
+oxc_allocator = "0.160"
 oxc_ast = "0.152"
 oxc_parser = "0.152"
 oxc_regular_expression = "0.152"
