@@ -112,14 +112,28 @@ interface LastResult extends Result {
 // after an edit of compatgate.jsonc, and the edit must show.
 let last: LastResult | undefined;
 
+// The JSON of the settings by their identity: ESLint gives the rules of every file the same object, and the three
+// rules of a file each build the key. A base list of 647 ids in `extends` took 15 µs to serialize. Settings changed
+// in place after the first file keep their old JSON: a config of the linter is read once.
+const serialized = new WeakMap<object, string>();
+
+function serialize(settings: CompatgateSettings): string {
+  let json = serialized.get(settings);
+  if (json === undefined) {
+    json = JSON.stringify(settings);
+    serialized.set(settings, json);
+  }
+  return json;
+}
+
 function findings(
   context: RuleContext,
   settings: CompatgateSettings,
   confidence: FindingConfidence,
   text: string,
 ): Result {
-  // The JSON array ends where it starts, so the text after it cannot make two keys equal.
-  const key = JSON.stringify([context.filename, context.physicalFilename, context.cwd, settings]) + text;
+  // Each JSON value ends where it starts, so the text after them cannot make two keys equal.
+  const key = JSON.stringify([context.filename, context.physicalFilename, context.cwd]) + serialize(settings) + text;
   if (last?.key === key && !last.served.has(confidence)) {
     last.served.add(confidence);
     return last;

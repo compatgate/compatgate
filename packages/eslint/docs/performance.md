@@ -15,7 +15,8 @@ The configuration of a file is the targets, the `allow` entries and the checker 
 computes it once per directory with configs: a directory without configs takes the configuration of its parent.
 On a later file the core checks the modification time and the size of the configs, at most once in 250 ms for the
 whole process, so an edit shows in an IDE without a restart. A long base list in `extends` is read once, not per
-file.
+file. An object of `extends` costs a little in each file: the settings keep their JSON by identity, and their check
+walks the list. A list of 647 ids adds about 16 µs to a file, 150 ids about 10 µs (Apple M5, ESLint 10).
 
 ## Measurements
 

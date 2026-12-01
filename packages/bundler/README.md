@@ -104,7 +104,7 @@ All options are optional.
 | `targets`        | A browserslist query. Default: the browserslist config of each module.                                 |
 | `defaultTargets` | The query for a module without a browserslist config. Default: `defaults`.                             |
 | `allow`          | Allow entries, as in `compatgate.jsonc`. They replace the lookup of `compatgate.jsonc`.                |
-| `extends`        | Base configs, as `extends` of `compatgate.jsonc`: paths of `.jsonc` files or package names.            |
+| `extends`        | Base configs, as `extends` of `compatgate.jsonc`, and `{ allow }` objects: entries without a file.     |
 | `include`        | Modules to check. Default: every JavaScript and TypeScript module.                                     |
 | `exclude`        | Modules to skip.                                                                                       |
 | `severity`       | The level of each confidence: `{ exact?, heuristic?, partial? }`, each `'error'`, `'warn'` or `'off'`. |
@@ -121,7 +121,8 @@ compatgateWebpack({
   features with its polyfills and passes that list here. Without the option every project would write
   `"extends": [...]` in its own `compatgate.jsonc`. Its entries come first; a project can only add entries to
   them. Pass the same list to the `extends` setting of `@compatgate/eslint`, so the linter sees the same base
-  list as the build.
+  list as the build. A list that the tool computes in the build goes in an object, with no file to write:
+  `extends: ['@company/compat-allow', { allow: polyfilledFeatures }]`.
 - `allow` is for a build without `compatgate.jsonc`. Most projects leave it out and keep the entries in
   `compatgate.jsonc`, where the linter reads them too.
 - `include` and `exclude` take a glob, a regular expression or an array of them. They match the path of the

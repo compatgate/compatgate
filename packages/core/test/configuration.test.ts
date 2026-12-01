@@ -1,4 +1,4 @@
-import { after, beforeEach, test } from 'node:test';
+import { after, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs, { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
@@ -214,6 +214,163 @@ test('options replace the lookup, and their entries name the options', () => {
   );
   assert.deepEqual(configuration.watch, [join(root, 'base.jsonc')]);
   assert.deepEqual(configuration.missing, []);
+});
+
+const INLINE = { targets: 'Chrome >= 97', where: 'settings.compatgate' } as const;
+
+test('an object of extends adds inherited entries in the order of extends', () => {
+  const root = createProject({
+    'base.jsonc': '{ "allow": ["api.Base"] }',
+    'other.jsonc': '{ "allow": ["api.Other"] }',
+  });
+  const configuration = resolveConfiguration(join(root, 'src/a.ts'), {
+    ...INLINE,
+    baseDir: root,
+    extends: ['./base.jsonc', { allow: ['api.Inline', { feature: 'api.fetch', files: 'src/**' }] }, './other.jsonc'],
+    allow: ['api.Own'],
+  });
+  assert.deepEqual(
+    configuration.entries.map(entry => [entry.feature, entry.origin, entry.source]),
+    [
+      ['api.Base', 'inherited', { file: join(root, 'base.jsonc'), index: 0 }],
+      ['api.Inline', 'inherited', { options: 'settings.compatgate.extends[1]', index: 0 }],
+      ['api.fetch', 'inherited', { options: 'settings.compatgate.extends[1]', index: 1 }],
+      ['api.Other', 'inherited', { file: join(root, 'other.jsonc'), index: 0 }],
+      ['api.Own', 'own', { options: 'settings.compatgate', index: 0 }],
+    ],
+  );
+  // An object has no file to watch.
+  assert.deepEqual(configuration.watch, [join(root, 'base.jsonc'), join(root, 'other.jsonc')]);
+  const empty = resolveConfiguration(join(root, 'src/a.ts'), { ...INLINE, baseDir: root, extends: [{ allow: [] }] });
+  assert.deepEqual(empty.entries, []);
+  assert.deepEqual(empty.watch, []);
+});
+
+test('an entry of an object of extends suppresses a finding in its files', () => {
+  const root = createProject({});
+  const resolver = createResolver({
+    ...INLINE,
+    baseDir: root,
+    extends: [{ allow: [{ feature: 'api.structuredClone', files: 'src/**' }] }],
+  });
+  const inside = resolver.check('structuredClone(1);', join(root, 'src/a.ts'));
+  assert.deepEqual(inside.findings, []);
+  assert.deepEqual(inside.suppressed, [{ index: 0, kind: 'api' }]);
+  const outside = resolver.check('structuredClone(1);', join(root, 'lib/b.ts'));
+  assert.deepEqual(
+    outside.findings.map(finding => finding.feature),
+    ['api.structuredClone'],
+  );
+  assert.equal(resolver.resolve(join(root, 'src/a.ts')).entries[0]?.baseDir, root);
+});
+
+test('an invalid entry of an object of extends is an allow error that names it', () => {
+  const root = createProject({});
+  const resolver = createResolver({
+    ...INLINE,
+    baseDir: root,
+    extends: [{ allow: [{ feature: 'api.a', origin: 'own' } as never] }],
+  });
+  assert.throws(
+    () => resolver.resolve(join(root, 'src/a.ts')),
+    (error: unknown) =>
+      error instanceof AllowConfigError &&
+      error.code === 'COMPATGATE_ALLOW' &&
+      error.message.startsWith('settings.compatgate.extends[0].allow[0]: unknown key "origin"') &&
+      error.path === undefined &&
+      error.watch.length === 0,
+  );
+  // The form of the object fails when the options are read.
+  assert.throws(
+    () => createResolver({ ...INLINE, baseDir: root, extends: [{ allow: 1 as never }] }),
+    /^OptionsError: settings\.compatgate\.extends\[0\]\.allow: expected an array/,
+  );
+});
+
+test('an invalid entry of an object of extends watches no config of the project', () => {
+  // An edit of compatgate.jsonc cannot fix an entry of the options.
+  const root = createProject({ 'compatgate.jsonc': '{ "allow": ["api.fetch"] }' });
+  assert.throws(
+    () =>
+      resolveConfiguration(join(root, 'src/a.ts'), {
+        ...INLINE,
+        baseDir: root,
+        extends: [{ allow: [{ feature: 1 } as never] }],
+      }),
+    (error: unknown) => error instanceof AllowConfigError && error.watch.length === 0 && error.missing.length === 0,
+  );
+});
+
+test('issues name the entries of an object of extends', () => {
+  const root = createProject({});
+  const configuration = resolveConfiguration(join(root, 'src/a.ts'), {
+    targets: 'Chrome >= 120',
+    where: 'settings.compatgate',
+    baseDir: root,
+    extends: [{ allow: ['api.URL.canParse', 'api.fetch'] }],
+  });
+  assert.deepEqual(
+    configuration.issues.map(issue => issue.message),
+    [
+      'settings.compatgate.extends[0].allow[0]: unknown feature "api.URL.canParse". compatgate ignores the entry. ' +
+        'Did you mean "api.URL.canParse_static"?',
+      'settings.compatgate.extends[0].allow[1]: every target browser supports "api.fetch". The entry has no effect.',
+    ],
+  );
+});
+
+test('objects of extends with other entries make other lists, and equal objects share one', () => {
+  const root = createProject({ 'base.jsonc': '{ "allow": ["api.Base"] }' });
+  const filename = join(root, 'src/a.ts');
+  const features = (bases: { allow: string[] }[]) =>
+    resolveConfiguration(filename, { ...INLINE, baseDir: root, extends: bases }).entries.map(entry => entry.feature);
+  assert.deepEqual(features([{ allow: ['api.A'] }]), ['api.A']);
+  assert.deepEqual(features([{ allow: ['api.B'] }]), ['api.B']);
+  // With a file next to the object the list comes from the cache of lists, whose key holds the ids of the bases.
+  const mixed = (feature: string) =>
+    resolveConfiguration(filename, {
+      ...INLINE,
+      baseDir: root,
+      extends: [{ allow: [feature] }, './base.jsonc'],
+    }).entries.map(entry => entry.feature);
+  assert.deepEqual(mixed('api.A'), ['api.A', 'api.Base']);
+  assert.deepEqual(mixed('api.B'), ['api.B', 'api.Base']);
+  // An adapter builds new options for each file: objects with the same entries keep one configuration.
+  const before = counters.computations;
+  const first = resolveConfiguration(filename, { ...INLINE, baseDir: root, extends: [{ allow: ['api.C'] }] });
+  const second = resolveConfiguration(filename, { ...INLINE, baseDir: root, extends: [{ allow: ['api.C'] }] });
+  assert.equal(second, first);
+  assert.equal(counters.computations - before, 1);
+});
+
+test('a list of the options is serialized once for the key of the options, however many files ask', () => {
+  // An adapter builds new options for each file around the same arrays: a base list of a few hundred ids would
+  // cost the serialization of all of them in each file.
+  const root = createProject({});
+  const bases = [{ allow: ['api.A', 'api.B'] }];
+  const allow = ['api.C'];
+  const stringify = mock.method(JSON, 'stringify');
+  try {
+    for (const name of ['a.ts', 'b.ts', 'c.ts']) {
+      resolveConfiguration(join(root, 'src', name), { ...INLINE, baseDir: root, extends: bases, allow });
+    }
+    const serialized = (id: string) =>
+      stringify.mock.calls.filter(call => typeof call.result === 'string' && call.result.includes(`"${id}"`)).length;
+    assert.equal(serialized('api.A'), 1);
+    assert.equal(serialized('api.C'), 1);
+  } finally {
+    stringify.mock.restore();
+  }
+});
+
+test('an object in the extends of compatgate.jsonc is still an error', () => {
+  const root = createProject({ 'compatgate.jsonc': '{ "extends": [{ "allow": [] }] }' });
+  assert.throws(
+    () => resolveConfiguration(join(root, 'src/a.ts'), { targets: 'Chrome >= 97', baseDir: root }),
+    (error: unknown) =>
+      error instanceof AllowConfigError &&
+      /^compatgate\.jsonc: "extends": expected a string or an array of strings$/.test(error.message),
+  );
 });
 
 test('an edit of a config computes the configuration again', () => {
@@ -634,12 +791,40 @@ test('readConfigurationOptions checks the shared options and names the place', (
     ),
     { targets: 'Chrome >= 97', allow: ['api.a'] },
   );
+  // An object of `extends` passes as it is: its entries are checked with the other errors of `allow`.
+  const bases = ['./a.jsonc', { allow: ['api.a', { feature: 'api.b', files: 'src/**' }] }];
+  assert.deepEqual(readConfigurationOptions({ extends: bases }, 'options'), { extends: bases });
   const cases: [Record<string, unknown>, RegExp][] = [
     [{ targets: 1 }, /^settings\.compatgate\.targets: expected a string$/],
     [{ defaultTargets: [] }, /^settings\.compatgate\.defaultTargets: expected a string$/],
     [{ allow: 'api.a' }, /^settings\.compatgate\.allow: expected an array of feature ids and entries$/],
     [{ allow: [1] }, /^settings\.compatgate\.allow\[0\]: expected a feature id or an object$/],
-    [{ extends: 'a' }, /^settings\.compatgate\.extends: expected an array of strings$/],
+    [
+      { extends: 'a' },
+      /^settings\.compatgate\.extends: expected an array of config paths, package names and \{ allow \} objects$/,
+    ],
+    [
+      { extends: [1] },
+      /^settings\.compatgate\.extends\[0\]: expected a config path, a package name or \{ "allow": \[\.\.\.\] \}$/,
+    ],
+    [{ extends: [['a']] }, /^settings\.compatgate\.extends\[0\]: expected a config path/],
+    [{ extends: [{}] }, /^settings\.compatgate\.extends\[0\]\.allow: expected an array of feature ids and entries$/],
+    [
+      { extends: [{ allow: 'a' }] },
+      /^settings\.compatgate\.extends\[0\]\.allow: expected an array of feature ids and entries$/,
+    ],
+    [
+      { extends: ['./a.jsonc', { allow: [1] }] },
+      /^settings\.compatgate\.extends\[1\]\.allow\[0\]: expected a feature id or an object$/,
+    ],
+    [
+      { extends: [{ allow: [], files: [] }] },
+      /^settings\.compatgate\.extends\[0\]: unknown key "files"\. Known keys: allow$/,
+    ],
+    [
+      { extends: [JSON.parse('{ "allow": [], "__proto__": {} }')] },
+      /^settings\.compatgate\.extends\[0\]: unknown key "__proto__"/,
+    ],
     // The adapter checks its own keys, such as `syntax` of ESLint, and passes only these.
     [{ syntax: true }, /^settings\.compatgate: unknown key "syntax"\. Known keys: /],
   ];

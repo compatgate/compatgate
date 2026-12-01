@@ -1,4 +1,10 @@
-import { SHARED_SCHEMA, checkOptions, type AllowEntryInput, type OptionSchema } from '@compatgate/core';
+import {
+  SHARED_SCHEMA,
+  checkOptions,
+  type AllowEntryInput,
+  type InlineBase,
+  type OptionSchema,
+} from '@compatgate/core';
 
 /** `settings.compatgate` of an ESLint or oxlint config. The three rules share it and take no options. */
 export interface CompatgateSettings {
@@ -9,10 +15,11 @@ export interface CompatgateSettings {
   /** Allow entries. Default: compatgate.jsonc above the file. */
   allow?: ReadonlyArray<string | AllowEntryInput>;
   /**
-   * Base configs, as in `extends` of compatgate.jsonc. Their entries come before the entries of the project. A shared
-   * lint config passes here the base list that the build passes to the bundler.
+   * Base configs, as in `extends` of compatgate.jsonc, and objects with entries without a file. Their entries come
+   * before the entries of the project. A shared lint config passes here the base list that the build passes to the
+   * bundler.
    */
-  extends?: readonly string[];
+  extends?: readonly (string | InlineBase)[];
   /** Report syntax too. Default: `false`, the transpiler of the build lowers syntax. */
   syntax?: boolean;
 }

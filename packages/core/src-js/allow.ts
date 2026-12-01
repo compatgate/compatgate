@@ -20,8 +20,9 @@ export const ALLOW_FILE = 'compatgate.jsonc';
 export type AllowOrigin = 'own' | 'inherited';
 
 /**
- * Where an entry is written: the index in the `allow` list of a config file, or of the options of an adapter. `options`
- * is the name of the options in messages, such as `settings.compatgate`.
+ * Where an entry is written: the index in the `allow` list of a config file, or of a list in the options of an
+ * adapter. `options` names that list in messages: `settings.compatgate` for the `allow` option,
+ * `settings.compatgate.extends[1]` for an object of the `extends` option.
  */
 export type AllowSource =
   | { readonly file: string; readonly index: number }
@@ -64,15 +65,21 @@ export class AllowConfigError extends ConfigError {
   path: string | undefined;
 }
 
-/** A config file as compatgate.jsonc of a directory, and as a base of `extends`. */
+/**
+ * A config as compatgate.jsonc of a directory, and as a base of `extends`: a file, or a list of entries in the options
+ * of an adapter, which has no file.
+ */
 export interface AllowFile {
-  /** Tells the reads apart: a new read of an edited file gets a new id. */
+  /** Tells the reads apart: a new read of an edited file gets a new id, and so does each list of the options. */
   readonly id: number;
   /** The entries of the file as the config of its directory: its own entries, after the entries of its `extends`. */
   readonly entries: readonly AllowEntry[];
   /** The entries of the file as a base of `extends`: every entry is inherited. */
   readonly inherited: readonly AllowEntry[];
-  /** Every file that the entries come from, the config and its `extends`, with its state before the read. */
+  /**
+   * Every file that the entries come from, the config and its `extends`, with its state before the read. Empty for a
+   * list of the options.
+   */
   readonly files: ReadonlyMap<string, string>;
 }
 
@@ -132,16 +139,20 @@ export function readAllowFile(path: string): AllowFile {
   return config;
 }
 
-/** The entries of the `allow` option of an adapter, with the name of the options in messages. */
-export function inlineEntries(
+/**
+ * A list of entries in the options of an adapter as a config without a file: the `allow` option takes its `entries`,
+ * an object of the `extends` option its `inherited`. `source` names the list in messages, such as
+ * `settings.compatgate` or `settings.compatgate.extends[1]`.
+ */
+export function inlineConfig(
   allow: ReadonlyArray<string | AllowEntryInput>,
   baseDir: string,
-  where: string | undefined,
-): readonly AllowEntry[] {
-  const options = where ?? 'options';
-  return freeze(
-    allow.map((entry, index) => toEntry(entry, baseDir, `${options}.allow[${index}]`, { options, index }, true)),
+  source: string,
+): AllowFile {
+  const entries = freeze(
+    allow.map((entry, index) => toEntry(entry, baseDir, `${source}.allow[${index}]`, { options: source, index }, true)),
   );
+  return { id: nextId(), entries, inherited: freeze(entries.map(inherit)), files: new Map() };
 }
 
 // Callers get the cached entries themselves: a change to one would show in every later load.

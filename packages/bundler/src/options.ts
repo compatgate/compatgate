@@ -5,6 +5,7 @@ import {
   checkOptions,
   type AllowEntryInput,
   type FindingConfidence,
+  type InlineBase,
   type OptionRule,
   type OptionSchema,
   type SharedOptions,
@@ -22,8 +23,11 @@ export interface CompatgateBundlerOptions {
   defaultTargets?: string;
   /** Inline entries. They replace the lookup of compatgate.jsonc. Relative `files` resolve against the project root. */
   allow?: Array<string | AllowEntryInput>;
-  /** Base configs, as in `extends` of compatgate.jsonc: paths of `.jsonc` files or package names. */
-  extends?: string[];
+  /**
+   * Base configs, as in `extends` of compatgate.jsonc: paths of `.jsonc` files or package names, and objects with
+   * entries without a file, such as a list that a build tool computes.
+   */
+  extends?: Array<string | InlineBase>;
   /**
    * Modules to check, by the path without the query. A string is a glob relative to the project root, a regular
    * expression tests the path with `/` separators. Default: every JavaScript and TypeScript module.

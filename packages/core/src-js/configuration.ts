@@ -6,11 +6,11 @@ import {
   AllowConfigError,
   clearAllowCache,
   findAllowFile,
-  inlineEntries,
-  nextId,
+  inlineConfig,
   readAllowFile,
   resolveExtends,
   type AllowEntry,
+  type AllowEntryInput,
   type AllowFile,
 } from './allow.ts';
 import { binding } from './binding.ts';
@@ -144,8 +144,10 @@ interface Scope {
   readonly baseDir: string;
   /** The names of the configs that make a directory compute its own configuration. */
   readonly names: readonly string[];
-  readonly bases: readonly string[];
-  readonly inline: { readonly id: number; readonly entries: readonly AllowEntry[] } | undefined;
+  /** The bases of `extends`: the path of a file, or an object of the option as a config without a file. */
+  readonly bases: readonly (string | AllowFile)[];
+  /** The `allow` option as a config without a file. */
+  readonly inline: AllowFile | undefined;
   readonly directories: Map<string, Configuration>;
   /** The directory where the lookup starts, by the directory of an absolute file name. */
   readonly lookups: Map<string, string>;
@@ -319,21 +321,54 @@ export const TARGETS_VARIABLES = [
 ] as const;
 
 function scopeKey(options: ResolverOptions, baseDir: string): string {
-  return JSON.stringify([
+  const scalars = JSON.stringify([
     options.targets,
     options.defaultTargets,
-    options.allow,
-    options.extends,
     options.where,
     baseDir,
     // The variables of browserslist change the targets of every directory, and a tool may set `NODE_ENV` after the
     // first file. A list, not a filter of `process.env`: a filter took 22 µs a file, the list 1 µs.
     TARGETS_VARIABLES.map(name => process.env[name]),
   ]);
+  // JSON has no raw line break, so the parts cannot run into each other.
+  return `${scalars}\n${serializeList(options.allow)}\n${serializeList(options.extends)}`;
+}
+
+// The JSON of each list of the options by its identity. An adapter builds new options for each file around the same
+// arrays, and a base list of 647 ids took 15 µs to serialize: more than the rest of a cached call. A list changed in
+// place after its first file keeps its old JSON: the options are read once, as a config of a linter or a bundler is.
+const serializedLists = new WeakMap<object, string>();
+
+function serializeList(list: readonly unknown[] | undefined): string {
+  if (list === undefined) {
+    return '';
+  }
+  let json = serializedLists.get(list);
+  if (json === undefined) {
+    json = JSON.stringify(list);
+    serializedLists.set(list, json);
+  }
+  return json;
+}
+
+// The entries of the options as a config without a file. An error in one names the options, and an edit of no
+// config fixes it: the error watches nothing, and `watchFailure` leaves it so.
+function optionsConfig(allow: ReadonlyArray<string | AllowEntryInput>, baseDir: string, source: string): AllowFile {
+  try {
+    return inlineConfig(allow, baseDir, source);
+  } catch (error) {
+    if (error instanceof AllowConfigError) {
+      error.watch = [];
+      error.missing = [];
+      watchedErrors.add(error);
+    }
+    throw error;
+  }
 }
 
 function createScope(shared: ResolverOptions, baseDir: string): Scope {
   const allowFiles = shared.allow === undefined ? [ALLOW_FILE] : [];
+  const where = shared.where ?? 'options';
   const { BROWSERSLIST, BROWSERSLIST_CONFIG } = process.env;
   return {
     options: shared,
@@ -343,11 +378,12 @@ function createScope(shared: ResolverOptions, baseDir: string): Scope {
       ...(shared.targets === undefined && !BROWSERSLIST && !BROWSERSLIST_CONFIG ? TARGETS_FILES : []),
       ...allowFiles,
     ],
-    bases: (shared.extends ?? []).map(target => resolveExtends(target, baseDir, '"extends" option')),
-    inline:
-      shared.allow === undefined
-        ? undefined
-        : { id: nextId(), entries: inlineEntries(shared.allow, baseDir, shared.where) },
+    bases: (shared.extends ?? []).map((base, index) =>
+      typeof base === 'string'
+        ? resolveExtends(base, baseDir, '"extends" option')
+        : optionsConfig(base.allow, baseDir, `${where}.extends[${index}]`),
+    ),
+    inline: shared.allow === undefined ? undefined : optionsConfig(shared.allow, baseDir, where),
     directories: new Map(),
     lookups: new Map(),
   };
@@ -397,7 +433,7 @@ function compute(scope: Scope, directory: string): Configuration {
     // A shared config of `extends` in the option resolves from the directory, as in a config.
     browsers = resolveBrowsers(targets, directory, `${where}.targets`);
   }
-  const bases = scope.bases.map(readAllowFile);
+  const bases = scope.bases.map(base => (typeof base === 'string' ? readAllowFile(base) : base));
   let project: AllowFile | undefined;
   let allowFile: string | null = null;
   if (scope.inline === undefined) {
@@ -412,7 +448,7 @@ function compute(scope: Scope, directory: string): Configuration {
     }
   }
   track(states, missing);
-  const entries = combine(bases, project, scope.inline);
+  const entries = combine(bases, project ?? scope.inline);
   let compiled: Compiled;
   try {
     compiled = compile(entries, browsers);
@@ -480,12 +516,8 @@ function messagingChecker(core: CoreChecker, advice: DescribeFindingOptions): Ch
   return checker;
 }
 
-function combine(
-  bases: readonly AllowFile[],
-  project: AllowFile | undefined,
-  inline: Scope['inline'],
-): readonly AllowEntry[] {
-  const own = project ?? inline;
+// `own` is the compatgate.jsonc of the project or the `allow` option.
+function combine(bases: readonly AllowFile[], own: AllowFile | undefined): readonly AllowEntry[] {
   if (bases.length === 0) {
     return own?.entries ?? EMPTY;
   }

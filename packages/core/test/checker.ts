@@ -1,4 +1,4 @@
-import { inlineEntries, type AllowEntryInput } from '../src-js/allow.ts';
+import { inlineConfig, type AllowEntryInput } from '../src-js/allow.ts';
 import { createCoreChecker } from '../src-js/configuration.ts';
 import { OptionsError } from '../src-js/options.ts';
 import { resolveBrowsers } from '../src-js/targets.ts';
@@ -24,6 +24,6 @@ export function createChecker(options: CheckerOptions): CoreChecker {
     throw new OptionsError('targets: expected a string');
   }
   const baseDir = options.baseDir ?? process.cwd();
-  const allow = inlineEntries(options.allow ?? [], baseDir, undefined);
+  const allow = inlineConfig(options.allow ?? [], baseDir, 'options').entries;
   return createCoreChecker(resolveBrowsers(options.targets, baseDir, 'targets'), allow);
 }

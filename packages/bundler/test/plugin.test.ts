@@ -123,8 +123,11 @@ test('a filter of a wrong type is an error that names the option', () => {
 
 test('every option of a wrong type is an error when the plugin is made', () => {
   const cases: Array<[options: Record<string, unknown>, message: RegExp]> = [
-    [{ extends: '@co/allow' }, /^compatgate\.extends: expected an array of strings$/],
-    [{ extends: ['@co/allow', 1] }, /^compatgate\.extends: expected an array of strings$/],
+    [
+      { extends: '@co/allow' },
+      /^compatgate\.extends: expected an array of config paths, package names and \{ allow \} objects$/,
+    ],
+    [{ extends: ['@co/allow', 1] }, /^compatgate\.extends\[1\]: expected a config path, a package name or \{ "allow"/],
     [{ allow: 'api.x' }, /^compatgate\.allow: expected an array of feature ids and entries$/],
     [{ allow: ['api.x', 1] }, /^compatgate\.allow\[1\]: expected a feature id or an object$/],
     [{ allow: [null] }, /^compatgate\.allow\[0\]: expected a feature id or an object$/],
