@@ -3,10 +3,9 @@
 // an install of tarballs by path skips. The other packages come from npmjs.com through the registry.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const windows = process.platform === 'win32';
@@ -79,9 +78,12 @@ export async function startRegistry(directory) {
   copyFileSync(fileURLToPath(new URL('verdaccio.yaml', import.meta.url)), config);
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  // The package exports no `bin`: its path comes from the directory of its package.json.
-  const bin = join(dirname(createRequire(import.meta.url).resolve('verdaccio/package.json')), 'bin', 'verdaccio');
-  const server = spawn(process.execPath, [bin, '--config', config, '--listen', `127.0.0.1:${port}`], {
+  // The package exports neither `bin` nor its package.json: the script comes from the link of the root dependency.
+  const bin = fileURLToPath(new URL('../node_modules/verdaccio/bin/verdaccio', import.meta.url));
+  // The registry is a tool of the repository and needs the Node of `.nvmrc`; the check of the packages may run on
+  // the lowest Node of `engines`, which REGISTRY_NODE then leaves to the project.
+  const node = process.env.REGISTRY_NODE || process.execPath;
+  const server = spawn(node, [bin, '--config', config, '--listen', `127.0.0.1:${port}`], {
     stdio: 'inherit',
   });
   // The registry, its storage and the repacked core live in `root`: stopping removes them, unless SMOKE_KEEP=1 keeps
