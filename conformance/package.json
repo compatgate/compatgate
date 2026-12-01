@@ -14,9 +14,9 @@
     "@compatgate/eslint": "workspace:^",
     "@rspack/core": "catalog:",
     "@types/node": "catalog:",
-    "@typescript-eslint/parser": "^8.71.1",
+    "@typescript-eslint/parser": "^8.74.0",
     "eslint": "catalog:",
-    "oxc-parser": "^0.153.0",
+    "oxc-parser": "^0.160.0",
     "oxlint": "catalog:",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "catalog:"
