@@ -1,9 +1,11 @@
 // Installs the packages of a release into a copy of scripts/smoke, as a user installs them: by name and version, from
 // npmjs.com (`--version`) or from a local registry with the tarballs of a directory (`--tarballs`). It checks a finding
 // in oxlint and rspack, and the exact set of platform packages: one native package, and no wasm package: its `cpu`
-// field is wasm32, so npm installs it only on request.
+// field is wasm32, so npm installs it only on request. The set comes from the tree that npm records in
+// node_modules/.package-lock.json, not from the directories: on Windows npm can fail to remove the directory of a
+// skipped package, which a project then never loads.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,8 +60,10 @@ try {
     { cwd: project, stdio: 'inherit', shell: windows },
   );
 
-  const scope = join(project, 'node_modules/@compatgate');
-  const installed = readdirSync(scope).filter(name => name.startsWith('core-'));
+  const tree = JSON.parse(readFileSync(join(project, 'node_modules/.package-lock.json'), 'utf8'));
+  const installed = Object.keys(tree.packages)
+    .map(path => /^node_modules\/@compatgate\/(core-[^/]+)$/.exec(path)?.[1])
+    .filter(Boolean);
   if (installed.length !== 1 || installed[0] === 'core-wasm32-wasi') {
     failures.push(`expected one native platform package and no other, got: ${installed.join(', ') || 'none'}`);
   }
