@@ -240,7 +240,7 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
       verdaccio:
-        specifier: 7.0.2
+        specifier: ^7.0.2
         version: 7.0.2(supports-color@8.1.1)(typanion@3.14.0)
 
   conformance:
