@@ -29,10 +29,6 @@ trustPolicy: no-downgrade
 # a major). The danger is in new releases; an old one proved itself, and some came from a person before their package
 # moved to trusted publishing.
 trustPolicyIgnoreAfter: 86400
-# Checked by hand: verdaccio 6.10.5 came, like 6.10.3 and 6.10.4, from the trusted publisher of its GitHub workflow,
-# but without the provenance that they carry. A dev tool of the smoke check; 7.x carries provenance again.
-trustPolicyExclude:
-  - verdaccio@6.10.5
 
 allowBuilds:
   esbuild: true

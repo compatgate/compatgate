@@ -3,7 +3,7 @@
 // an install of tarballs by path skips. The other packages come from npmjs.com through the registry.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { findPackageJSON } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -79,8 +79,9 @@ export async function startRegistry(directory) {
   copyFileSync(fileURLToPath(new URL('verdaccio.yaml', import.meta.url)), config);
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  // The package exports no `bin`: its path comes from the directory of its package.json.
-  const bin = join(dirname(createRequire(import.meta.url).resolve('verdaccio/package.json')), 'bin', 'verdaccio');
+  // The package exports neither `bin` nor its package.json: the path of the script comes from the directory of the
+  // package, which findPackageJSON finds without the exports.
+  const bin = join(dirname(findPackageJSON('verdaccio', import.meta.url)), 'bin', 'verdaccio');
   const server = spawn(process.execPath, [bin, '--config', config, '--listen', `127.0.0.1:${port}`], {
     stdio: 'inherit',
   });
