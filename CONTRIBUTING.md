@@ -19,7 +19,8 @@ of Rust and JavaScript and the type check.
 ## Compatibility data
 
 `crates/compatgate/src/data/generated.rs` comes from `@mdn/browser-compat-data`. After an update of the package,
-run `pnpm generate` and commit the result.
+run `pnpm generate` and commit the result. Dependabot brings `@mdn/browser-compat-data` and `@types/web` in a PR of
+their own: push the generated data, the reviewed expectations and a change intent of `@compatgate/core` to it.
 
 ## Dependencies
 
