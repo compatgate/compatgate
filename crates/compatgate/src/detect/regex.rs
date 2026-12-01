@@ -219,12 +219,10 @@ fn report_literal(uses: &mut Vec<Use<'_>>, targets: &Targets, literal: &RegExpLi
 
 /// The value of a string literal, of a template without expressions, or of `String.raw` with such a template.
 fn literal_text<'a>(argument: &Argument<'a>, semantic: &Semantic<'_>) -> Option<&'a str> {
-    // A value with lone surrogates is stored with a substitute escape, not as the program sees it.
+    // A value with lone surrogates has no UTF-8 text: `as_str` gives none for it.
     match argument {
-        Argument::StringLiteral(literal) if !literal.lone_surrogates => Some(literal.value.as_str()),
-        Argument::TemplateLiteral(template) if template.quasis.iter().all(|quasi| !quasi.lone_surrogates) => {
-            template.single_quasi().map(|cooked| cooked.as_str())
-        }
+        Argument::StringLiteral(literal) => literal.value.as_str(),
+        Argument::TemplateLiteral(template) => template.single_quasi().and_then(|cooked| cooked.as_str()),
         // `String.raw` keeps the backslashes as written, so the raw text is the value.
         Argument::TaggedTemplateExpression(tagged) if is_string_raw(&tagged.tag, semantic) => {
             match tagged.quasi.quasis.as_slice() {
