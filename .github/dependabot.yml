@@ -35,8 +35,13 @@ updates:
       # The major of @types/node follows `.nvmrc`, not the newest Node: a test keeps the two together.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-    # The groups take minor and patch updates; a major one comes alone and waits for the owner.
+    # The groups take minor and patch updates; a major one comes alone and waits for the owner. A dependency joins
+    # the first group that matches it.
     groups:
+      # The support data compiled into the binary of @compatgate/core: an update needs `pnpm generate`, a review of
+      # the changed expectations and a change intent, so it comes apart from the tools.
+      data:
+        patterns: ['@mdn/browser-compat-data', '@types/web']
       production:
         dependency-type: production
         patterns: ['*']
