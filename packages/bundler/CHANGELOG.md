@@ -1,5 +1,11 @@
 # @compatgate/bundler
 
+## 0.2.1
+
+### Patch Changes
+
+- The plugin matches `include` and `exclude` in a project whose directory name holds a backslash, such as `a\b` on Linux or macOS.
+
 ## 0.2.0
 
 ### Patch Changes
