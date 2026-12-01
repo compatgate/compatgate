@@ -78,6 +78,8 @@ jobs:
           mkdir -p .smoke
           (cd packages/core/npm/linux-x64-gnu && npm pack --pack-destination ../../../../.smoke)
           for name in core eslint bundler; do (cd packages/$name && pnpm pack --pack-destination ../../.smoke); done
+      # The local registry keeps the Node of `.nvmrc`: verdaccio needs Node 24.
+      - run: echo "REGISTRY_NODE=$(command -v node)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '${{ matrix.node }}'
