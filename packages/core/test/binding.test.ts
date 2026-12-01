@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import browserslist from 'browserslist';
 
 import { FAKE_ROOT, fakePath } from '@compatgate/test-utils';
 import * as binding from '../binding.js';
+// The data comes from the BCD that the root package.json pins to an exact version.
+const BCD_VERSION: string = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
+  .devDependencies['@mdn/browser-compat-data'];
 const TARGETS = browserslist('Chrome >= 97, iOS >= 15.5, Safari >= 15.6, Firefox >= 115');
 
 function check(source: string, filename: string, targets = TARGETS, allow?: binding.AllowEntryInput[]) {
@@ -93,7 +97,7 @@ test('a checker names the browsers of the targets without data, except the ones 
 });
 
 test('bcdVersion names the data version', () => {
-  assert.equal(binding.bcdVersion(), '8.1.4');
+  assert.equal(binding.bcdVersion(), BCD_VERSION);
 });
 
 test('columns are UTF-16 units across the whole call', () => {
