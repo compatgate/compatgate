@@ -115,6 +115,15 @@ polyfills close. The entries of the base come first, then the entries of `compat
 option. Without `compatgate.jsonc` the base applies alone. A project adds entries to the base, but cannot remove
 them. A package name and a relative path in the `extends` option resolve against `baseDir`.
 
+The `extends` option also takes an object `{ allow: [...] }`: entries without a file, for a list that a tool computes,
+so it writes no file for them. They act as the entries of a file of `extends`, in the place of the object in the
+array. A relative `files` pattern resolves against `baseDir`, and a message names the entry as
+`options.extends[1].allow[0]`.
+
+```ts
+createResolver({ extends: ['@company/compat-allow', { allow: ['javascript.builtins.Array.toSorted'] }] });
+```
+
 A feature id is the full path of the feature in
 [@mdn/browser-compat-data](https://github.com/mdn/browser-compat-data).
 Copy it from the message of a finding.
@@ -167,8 +176,9 @@ Checks the options and gives a resolver of the configurations. An unknown option
 the resolver when it reads its options and the error shows at once, not at the first file.
 
 `where` names the options in messages, such as `settings.compatgate`: an error names `settings.compatgate.targets`
-or `settings.compatgate.allow[0]`, and an inline entry has `source.options` `settings.compatgate`. The default is
-`options`: `options.targets`, `options.allow[0]`.
+or `settings.compatgate.allow[0]`, and an inline entry has `source.options` `settings.compatgate`. An entry of an
+object of `extends` has `source.options` `settings.compatgate.extends[1]`, and an error names it
+`settings.compatgate.extends[1].allow[0]`. The default is `options`: `options.targets`, `options.allow[0]`.
 
 `resolve(filename, options?)` gives the configuration of a file: how to check it. `snapshot` is an object that
 stands for one build. The first call with a snapshot checks the watched configs, and the other calls with it do
@@ -230,8 +240,8 @@ interface AllowEntry {
 
 `origin` is `own` for the `allow` of `compatgate.jsonc` or of the options, `inherited` for the entries of
 `extends`. A report of unused entries covers the own entries only: a shared base list is wider than any project.
-`source` is the place of the entry: the config file and the index in its `allow`, or the `where` of the options and
-the index in the `allow` option.
+`source` is the place of the entry: the config file and the index in its `allow`, the `where` of the options and
+the index in the `allow` option, or `<where>.extends[N]` and the index in the `allow` of that object.
 
 `issues` reports the entries with an unknown feature id and the entries that every target supports:
 

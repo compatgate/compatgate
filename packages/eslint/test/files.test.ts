@@ -190,6 +190,32 @@ test('a source that the core cannot parse gives no messages', () => {
   assert.deepEqual(messages, []);
 });
 
+test('an object of extends in the settings suppresses a finding and names its entry in a warning', () => {
+  const root = createProject();
+  writeFileSync(join(root, '.browserslistrc'), 'Chrome >= 97\n');
+  const warnings: string[] = [];
+  const emit = mock.method(process, 'emitWarning', (message: string) => warnings.push(message));
+  let messages: Linter.LintMessage[];
+  try {
+    messages = new Linter({ cwd: root }).verify(
+      'structuredClone(1);',
+      {
+        plugins: { compatgate: plugin },
+        rules: RULES,
+        settings: { compatgate: { extends: [{ allow: ['api.structuredClone', 'api.URL.canParse'] }] } },
+      },
+      join(root, 'src/a.js'),
+    );
+  } finally {
+    emit.mock.restore();
+  }
+  assert.deepEqual(messages, []);
+  assert.deepEqual(warnings, [
+    'compatgate: settings.compatgate.extends[0].allow[1]: unknown feature "api.URL.canParse". compatgate ignores ' +
+      'the entry. Did you mean "api.URL.canParse_static"?',
+  ]);
+});
+
 test('an unknown feature id gets the closest known id, in the same words as in the bundler', () => {
   const root = project();
   writeFileSync(join(root, 'compatgate.jsonc'), '{ "extends": ["./base.jsonc"], "allow": ["api.Fetch"] }');

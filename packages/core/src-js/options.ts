@@ -10,10 +10,18 @@ export interface SharedOptions {
   /** Allow entries. They replace the lookup of compatgate.jsonc. */
   allow?: ReadonlyArray<string | AllowEntryInput>;
   /**
-   * Base configs, as in `extends` of compatgate.jsonc: paths of `.jsonc` files or package names. Their entries
-   * come before the entries of the project.
+   * Base configs, as in `extends` of compatgate.jsonc: paths of `.jsonc` files or package names, and objects with
+   * entries, such as a list that a build tool computes. Their entries come before the entries of the project.
    */
-  extends?: readonly string[];
+  extends?: ReadonlyArray<string | InlineBase>;
+}
+
+/**
+ * A base config without a file: entries that a tool passes in `extends`. They act as the entries of a file of
+ * `extends`: they come before the entries of the project, and a report of unused entries leaves them out.
+ */
+export interface InlineBase {
+  allow: ReadonlyArray<string | AllowEntryInput>;
 }
 
 /** An option of a wrong type. A typo in an option would change the checks without a word. */
@@ -76,26 +84,52 @@ export function checkOptions(
   }
 }
 
+// The keys of each entry are checked when the entries are read, with the other errors of `allow`.
+const ALLOW: OptionRule = [
+  (value, where) => {
+    if (!Array.isArray(value)) {
+      return false;
+    }
+    value.forEach((entry: unknown, index) => {
+      if (typeof entry !== 'string' && !isObject(entry)) {
+        throw new OptionsError(`${where}[${index}]: expected a feature id or an object`);
+      }
+    });
+    return true;
+  },
+  'an array of feature ids and entries',
+];
+
+const INLINE_BASE: OptionSchema = { allow: ALLOW };
+
 /** The rules of the options that every adapter shares. An adapter adds its own: `{ ...SHARED_SCHEMA, syntax }`. */
 export const SHARED_SCHEMA: { readonly [key in keyof SharedOptions]-?: OptionRule } = {
   targets: [isString, 'a string'],
   defaultTargets: [isString, 'a string'],
-  // The keys of each entry are checked when the entries are read, with the other errors of `allow`.
-  allow: [
+  allow: ALLOW,
+  extends: [
     (value, where) => {
       if (!Array.isArray(value)) {
         return false;
       }
-      value.forEach((entry: unknown, index) => {
-        if (typeof entry !== 'string' && (typeof entry !== 'object' || entry === null || Array.isArray(entry))) {
-          throw new OptionsError(`${where}[${index}]: expected a feature id or an object`);
+      value.forEach((base: unknown, index) => {
+        const place = `${where}[${index}]`;
+        if (typeof base === 'string') {
+          return;
+        }
+        if (!isObject(base)) {
+          throw new OptionsError(`${place}: expected a config path, a package name or { "allow": [...] }`);
+        }
+        checkOptions(base, INLINE_BASE, place);
+        // `checkOptions` passes a missing key: an object without entries is a mistake, not an empty base.
+        if ((base as { allow?: unknown }).allow === undefined) {
+          throw new OptionsError(`${place}.allow: expected ${ALLOW[1]}`);
         }
       });
       return true;
     },
-    'an array of feature ids and entries',
+    'an array of config paths, package names and { allow } objects',
   ],
-  extends: [value => Array.isArray(value) && value.every(isString), 'an array of strings'],
 };
 
 /**
@@ -116,4 +150,8 @@ export function readConfigurationOptions(options: unknown, where: string): Share
 
 export function isString(value: unknown): value is string {
   return typeof value === 'string';
+}
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

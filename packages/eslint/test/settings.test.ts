@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Linter } from 'eslint';
 
-import plugin from '../src/index.ts';
+import plugin, { type CompatgateSettings } from '../src/index.ts';
 
 const TARGETS = 'Chrome >= 97';
 
@@ -13,6 +13,11 @@ function lint(compatgate: unknown, code = 'structuredClone(1);'): Linter.LintMes
     '/p/a.js',
   );
 }
+
+test('the type of the settings takes objects of extends', () => {
+  const settings: CompatgateSettings = { targets: TARGETS, extends: [{ allow: ['api.structuredClone'] }] };
+  assert.deepEqual(lint(settings), []);
+});
 
 test('the rules take no options', () => {
   for (const rule of Object.values(plugin.rules)) {
@@ -44,8 +49,11 @@ test('a value of a wrong type is an error that names the key', () => {
     [{ targets: ['Chrome >= 97'] }, /settings\.compatgate\.targets: expected a string/],
     [{ defaultTargets: 1 }, /settings\.compatgate\.defaultTargets: expected a string/],
     [{ allow: 'api.structuredClone' }, /settings\.compatgate\.allow: expected an array/],
-    [{ extends: '@company/allow' }, /settings\.compatgate\.extends: expected an array of strings/],
-    [{ extends: [1] }, /settings\.compatgate\.extends: expected an array of strings/],
+    [
+      { extends: '@company/allow' },
+      /settings\.compatgate\.extends: expected an array of config paths, package names and \{ allow \} objects/,
+    ],
+    [{ extends: [1] }, /settings\.compatgate\.extends\[0\]: expected a config path, a package name or \{ "allow"/],
     [{ syntax: 'yes' }, /settings\.compatgate\.syntax: expected a boolean/],
   ];
   for (const [settings, message] of cases) {

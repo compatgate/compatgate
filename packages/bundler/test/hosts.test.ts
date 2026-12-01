@@ -192,13 +192,28 @@ for (const host of [viteHost, rollupHost, rolldownHost, esbuildHost] satisfies H
       );
     });
 
+    test('an object of extends suppresses a finding and its unknown id is a warning', async () => {
+      const root = createProject(PROJECT);
+      const { error, warnings } = await host.build(root, {
+        extends: [{ allow: [SEGMENTER, LOOKBEHIND, 'api.InlineTypo'] }],
+      });
+      assert.equal(error, undefined);
+      const found = warnings.filter(warning => warning.includes('[compatgate]'));
+      assert.equal(found.length, 1, warnings.join('\n'));
+      assert.match(
+        found[0] ?? '',
+        /compatgate\.extends\[0\]\.allow\[2\]: unknown feature "api\.InlineTypo"\. compatgate ignores the entry\./,
+      );
+    });
+
     test(`own entries that suppressed nothing are ${host.name === 'esbuild' ? 'not reported' : 'one warning at the end'}`, async () => {
       const root = createProject({
         ...PROJECT,
         'base.jsonc': `{ "allow": ["api.CloseWatcher"] }`,
         'compatgate.jsonc': `{ "extends": "./base.jsonc", "allow": ["${SEGMENTER}", "${UNUSED}", "${LOOKBEHIND}"] }`,
       });
-      const { error, warnings } = await host.build(root);
+      // An unused entry of an object of `extends` is a base entry too: the report leaves it out.
+      const { error, warnings } = await host.build(root, { extends: [{ allow: ['api.CookieStore'] }] });
       assert.equal(error, undefined);
       // esbuild gives a plugin no list of the modules of the build.
       const expected =

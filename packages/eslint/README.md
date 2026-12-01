@@ -97,13 +97,13 @@ message gives the notes. A check in code does not help: the feature is there. Ad
 
 The three rules share `settings.compatgate`. The rules have no options of their own.
 
-| Key              | Value                            | Default                                          |
-| ---------------- | -------------------------------- | ------------------------------------------------ |
-| `targets`        | browserslist query               | the browserslist config above the file           |
-| `defaultTargets` | browserslist query               | `defaults`; used when no config is found         |
-| `allow`          | array of feature ids and entries | the entries of `compatgate.jsonc` above the file |
-| `extends`        | array of paths and package names | none                                             |
-| `syntax`         | boolean                          | `false`                                          |
+| Key              | Value                                                 | Default                                          |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------ |
+| `targets`        | browserslist query                                    | the browserslist config above the file           |
+| `defaultTargets` | browserslist query                                    | `defaults`; used when no config is found         |
+| `allow`          | array of feature ids and entries                      | the entries of `compatgate.jsonc` above the file |
+| `extends`        | array of paths, package names and `{ allow }` objects | none                                             |
+| `syntax`         | boolean                                               | `false`                                          |
 
 ```js
 settings: {
@@ -121,7 +121,9 @@ settings: {
   features with its polyfills and passes that list to `@compatgate/bundler` in its `extends` option. The shared
   lint config of the company passes the same list here, so the linter sees the same base list as the build.
   Without the setting every project would write `"extends": [...]` in its own `compatgate.jsonc`. The setting
-  takes the values of `extends` in `compatgate.jsonc`. Its entries come first, then the entries of the project.
+  takes the values of `extends` in `compatgate.jsonc`, and an object `{ allow: [...] }` with entries without a file,
+  for a list that the shared config computes, as the build does. Its entries come first, then the entries of the
+  project.
 - `syntax: true` reports syntax in the linter too. See [What to expect](#what-to-expect).
 - Relative paths in `extends` and the `files` of `allow` resolve against the cwd of the linter.
 

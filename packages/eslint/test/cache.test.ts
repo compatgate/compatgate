@@ -30,6 +30,30 @@ test('three rules on one file call the core once', () => {
   assert.equal(check.mock.callCount(), 1);
 });
 
+test('the settings are serialized once for the key of the result, however many files ask', () => {
+  // A base list of a few hundred ids in `extends` would cost its serialization in each rule of each file.
+  const settings = { targets: 'Chrome >= 97', extends: [{ allow: ['api.fetch', 'api.URL'] }] };
+  const linter = new Linter({ cwd: '/p' });
+  const shared: Linter.Config = {
+    plugins: { compatgate: plugin },
+    rules: { 'compatgate/exact': 'error', 'compatgate/heuristic': 'warn', 'compatgate/partial': 'warn' },
+    settings: { compatgate: settings },
+  };
+  const stringify = mock.method(JSON, 'stringify');
+  try {
+    for (const name of ['a.js', 'b.js', 'c.js']) {
+      linter.verify(SOURCE, shared, `/p/${name}`);
+    }
+    // One for the key of the result of the rules, one for the key of the options in the core.
+    const serialized = stringify.mock.calls.filter(
+      call => typeof call.result === 'string' && call.result.includes('"api.URL"'),
+    );
+    assert.equal(serialized.length, 2);
+  } finally {
+    stringify.mock.restore();
+  }
+});
+
 test('a second lint of the same file calls the core again', () => {
   // An IDE lints a file again after an edit of compatgate.jsonc, with the same text.
   const check = mock.method(core, 'createResolver');
