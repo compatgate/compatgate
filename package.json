@@ -19,10 +19,10 @@
     "change": "pnpm change"
   },
   "devDependencies": {
-    "@mdn/browser-compat-data": "8.1.4",
-    "@types/web": "0.0.358",
-    "marked": "18.1.1",
-    "oxfmt": "^0.72.0",
+    "@mdn/browser-compat-data": "8.1.11",
+    "@types/web": "0.0.367",
+    "marked": "18.3.0",
+    "oxfmt": "^0.80.0",
     "oxlint": "catalog:",
     "typescript": "catalog:",
     "verdaccio": "6.10.5"
