@@ -4,9 +4,9 @@
 
 use oxc_ast::AstKind;
 use oxc_ast::ast::{
-    AssignmentOperator, BigintBase, BinaryOperator, BindingPattern, ChainElement, ChainExpression, ClassType,
-    Decorator, Expression, Function, FunctionType, LogicalOperator, MethodDefinitionKind, MethodDefinitionType,
-    NumberBase, PropertyDefinitionType, PropertyKey, PropertyKind, UpdateOperator, VariableDeclarationKind,
+    AssignmentOperator, BinaryOperator, BindingPattern, ChainElement, ChainExpression, ClassType, Decorator,
+    Expression, Function, FunctionType, LogicalOperator, MethodDefinitionKind, MethodDefinitionType,
+    PropertyDefinitionType, PropertyKey, PropertyKind, UpdateOperator, VariableDeclarationKind,
 };
 use oxc_semantic::{AstNodes, NodeId, Semantic};
 use oxc_span::{GetSpan, Span};
@@ -286,23 +286,11 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
         match node.kind() {
             AstKind::NumericLiteral(it) => {
                 let raw = it.raw.as_ref().map_or("", |raw| raw.as_str());
-                numeric(
-                    &mut add,
-                    raw,
-                    it.base == NumberBase::Binary,
-                    it.base == NumberBase::Octal,
-                    it.span,
-                );
+                numeric(&mut add, raw, it.span);
             }
             AstKind::BigIntLiteral(it) => {
                 let raw = it.raw.as_ref().map_or("", |raw| raw.as_str());
-                numeric(
-                    &mut add,
-                    raw,
-                    it.base == BigintBase::Binary,
-                    it.base == BigintBase::Octal,
-                    it.span,
-                );
+                numeric(&mut add, raw, it.span);
                 push(&mut uses, targets, key::BIGINT, Kind::Builtin, it.span, id);
             }
             // The raw text of a string literal starts at its span, quote included.
@@ -328,7 +316,7 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                 }
             }
             AstKind::ObjectProperty(it) => {
-                let key = || member_key(source, it.span.start, &it.key, it.computed);
+                let key = || member_key(source, it.span.start, &it.key);
                 match it.kind {
                     PropertyKind::Init => {
                         if it.shorthand {
@@ -338,12 +326,12 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                             add(key::SHORTHAND_METHODS, key());
                             add(key::METHOD_DEFINITIONS, key());
                         }
-                        if it.computed {
+                        if it.key.is_computed() {
                             add(key::COMPUTED_PROPERTIES, key());
                         }
                     }
-                    PropertyKind::Get if it.computed => add(key::GET_COMPUTED, key()),
-                    PropertyKind::Set if it.computed => add(key::SET_COMPUTED, key()),
+                    PropertyKind::Get if it.key.is_computed() => add(key::GET_COMPUTED, key()),
+                    PropertyKind::Set if it.key.is_computed() => add(key::SET_COMPUTED, key()),
                     _ => {}
                 }
             }
@@ -516,12 +504,12 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                     continue;
                 }
                 let start = after_decorators(it.span, &it.decorators);
-                let key = || member_key(source, start, &it.key, it.computed);
+                let key = || member_key(source, start, &it.key);
                 match it.kind {
                     MethodDefinitionKind::Constructor => add(key::CONSTRUCTOR, key()),
                     MethodDefinitionKind::Method => add(key::METHOD_DEFINITIONS, key()),
-                    MethodDefinitionKind::Get if it.computed => add(key::GET_COMPUTED, key()),
-                    MethodDefinitionKind::Set if it.computed => add(key::SET_COMPUTED, key()),
+                    MethodDefinitionKind::Get if it.key.is_computed() => add(key::GET_COMPUTED, key()),
+                    MethodDefinitionKind::Set if it.key.is_computed() => add(key::SET_COMPUTED, key()),
                     _ => {}
                 }
                 if it.r#static {
@@ -547,7 +535,7 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                         keyword(source, start, it.key.span().start, "static").unwrap_or(it.span),
                     );
                 } else {
-                    add(key::PUBLIC_FIELDS, member_key(source, start, &it.key, it.computed));
+                    add(key::PUBLIC_FIELDS, member_key(source, start, &it.key));
                 }
             }
             AstKind::PrivateInExpression(it) => {
@@ -668,13 +656,13 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                     add(key::REST_IN_ARRAYS, prefix(source, rest.span, "..."));
                 }
             }
-            AstKind::BindingProperty(it) if it.computed => {
+            AstKind::BindingProperty(it) if it.key.is_computed() => {
                 add(
                     key::DESTRUCTURING_COMPUTED,
                     computed_key(source, it.span.start, it.key.span()),
                 );
             }
-            AstKind::AssignmentTargetPropertyProperty(it) if it.computed => {
+            AstKind::AssignmentTargetPropertyProperty(it) if it.name.is_computed() => {
                 add(
                     key::DESTRUCTURING_COMPUTED,
                     computed_key(source, it.span.start, it.name.span()),
@@ -693,13 +681,13 @@ fn push(uses: &mut Vec<Use<'_>>, targets: &Targets, feature: FeatureId, kind: Ki
     }
 }
 
-fn numeric(add: &mut impl FnMut(FeatureId, Span), raw: &str, binary: bool, octal: bool, span: Span) {
-    if binary {
-        add(key::BINARY_LITERALS, span);
-    }
-    // `017` is a legacy octal literal with base Octal too; only `0o17` is the ES2015 syntax.
-    if octal && raw.len() > 1 && raw.as_bytes()[1].eq_ignore_ascii_case(&b'o') {
-        add(key::OCTAL_LITERALS, span);
+fn numeric(add: &mut impl FnMut(FeatureId, Span), raw: &str, span: Span) {
+    // The prefix of the raw text tells the base: oxc keeps no base in the node. A legacy octal literal such as `017`
+    // has no `0o`, and only `0o17` is the ES2015 syntax.
+    match raw.as_bytes() {
+        [b'0', b'b' | b'B', ..] => add(key::BINARY_LITERALS, span),
+        [b'0', b'o' | b'O', ..] => add(key::OCTAL_LITERALS, span),
+        _ => {}
     }
     if raw.contains('_') {
         add(key::NUMERIC_SEPARATORS, span);
@@ -845,8 +833,8 @@ fn after_decorators(span: Span, decorators: &[Decorator<'_>]) -> u32 {
 }
 
 /// The key of a member that starts at `start`, with the brackets of a computed key.
-fn member_key(source: &str, start: u32, key: &PropertyKey<'_>, computed: bool) -> Span {
-    match computed {
+fn member_key(source: &str, start: u32, key: &PropertyKey<'_>) -> Span {
+    match key.is_computed() {
         true => computed_key(source, start, key.span()),
         false => key.span(),
     }
@@ -1330,6 +1318,33 @@ mod tests {
         assert!(!detected("'\\\\u{1F600}';", "a.js").contains(&key::UNICODE_POINT_ESCAPES));
         assert!(!detected("`\\\\u{1F600}`;", "a.js").contains(&key::UNICODE_POINT_ESCAPES));
         assert!(detected("'\\u{1F600}';", "a.js").contains(&key::UNICODE_POINT_ESCAPES));
+    }
+
+    // oxc keeps no base in a numeric node and no `computed` flag in a member: both come from the text and the
+    // kind of the key.
+    #[test]
+    fn the_base_comes_from_the_prefix_and_a_quoted_key_is_not_computed() {
+        for source in ["0B101;", "0b101n;"] {
+            assert!(detected(source, "a.js").contains(&key::BINARY_LITERALS), "{source}");
+        }
+        for source in ["0O17;", "0o17n;"] {
+            assert!(detected(source, "a.js").contains(&key::OCTAL_LITERALS), "{source}");
+        }
+        assert!(!detected("0x1f;", "a.js").contains(&key::BINARY_LITERALS));
+        let quoted = detected(
+            "x = { 'a': 1, a() {}, get 'b'() { return 1; } }; ({ 'c': c } = o);",
+            "a.js",
+        );
+        for computed in [key::COMPUTED_PROPERTIES, key::GET_COMPUTED, key::DESTRUCTURING_COMPUTED] {
+            assert!(!quoted.contains(&computed), "{quoted:?}");
+        }
+        let bracketed = detected(
+            "x = { ['a']: 1, get ['b']() { return 1; } }; ({ ['c']: c } = o);",
+            "a.js",
+        );
+        for computed in [key::COMPUTED_PROPERTIES, key::GET_COMPUTED, key::DESTRUCTURING_COMPUTED] {
+            assert!(bracketed.contains(&computed), "{bracketed:?}");
+        }
     }
 
     #[test]

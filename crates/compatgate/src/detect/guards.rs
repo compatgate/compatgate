@@ -917,7 +917,10 @@ impl<'s, 'a> Guards<'s, 'a> {
         let none = Facts::none();
         match binary.operator {
             BinaryOperator::In if value => match binary.left.get_inner_expression() {
-                Expression::StringLiteral(name) => self.present(&binary.right, Some(name.value.as_str())),
+                Expression::StringLiteral(name) => name
+                    .value
+                    .as_str()
+                    .map_or(none, |name| self.present(&binary.right, Some(name))),
                 _ => none,
             },
             BinaryOperator::Instanceof if value => value_of(self, &binary.left),
@@ -1354,7 +1357,7 @@ fn typeof_compared<'b, 'a>(binary: &'b BinaryExpression<'a>) -> Option<(&'b Expr
         | (Expression::StringLiteral(literal), Expression::UnaryExpression(unary))
             if unary.operator == UnaryOperator::Typeof =>
         {
-            Some((&unary.argument, literal.value.as_str()))
+            Some((&unary.argument, literal.value.as_str()?))
         }
         _ => None,
     }

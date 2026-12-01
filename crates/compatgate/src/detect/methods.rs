@@ -92,7 +92,7 @@ fn member_read<'a>(kind: AstKind<'a>) -> Option<(&'a Expression<'a>, &'a str, Sp
             Some((&member.object, member.property.name.as_str(), member.property.span))
         }
         AstKind::ComputedMemberExpression(member) => match member.expression.get_inner_expression() {
-            Expression::StringLiteral(key) => Some((&member.object, key.value.as_str(), key.span)),
+            Expression::StringLiteral(key) => Some((&member.object, key.value.as_str()?, key.span)),
             _ => None,
         },
         _ => None,
