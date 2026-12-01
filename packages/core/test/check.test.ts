@@ -1,12 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createProject, FAKE_ROOT, fakePath } from '@compatgate/test-utils';
 import { createChecker } from './checker.ts';
 import { AllowConfigError, bcdVersion, clearCaches, createResolver } from '../src-js/index.ts';
 import { check, resolveConfiguration } from './resolve.ts';
+
+// The data comes from the BCD that the root package.json pins to an exact version.
+const BCD_VERSION: string = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
+  .devDependencies['@mdn/browser-compat-data'];
 
 test('check resolves targets and compatgate.jsonc from the filename', () => {
   clearCaches();
@@ -66,7 +70,7 @@ test('a checker of inline entries reports their issues', () => {
 });
 
 test('bcdVersion is exported', () => {
-  assert.equal(bcdVersion(), '8.1.4');
+  assert.equal(bcdVersion(), BCD_VERSION);
 });
 
 test('check puts the entries of extends before the entries of the project', () => {
