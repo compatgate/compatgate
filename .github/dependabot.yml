@@ -32,7 +32,7 @@ updates:
       semver-minor-days: 7
       semver-major-days: 30
     ignore:
-      # The major of @types/node follows `.nvmrc`, not the newest Node: a test keeps the two together.
+      # The major of @types/node follows the lowest Node of `engines`, not the newest one: a test keeps the two together.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     # The groups take minor and patch updates; a major one comes alone and waits for the owner. A dependency joins
