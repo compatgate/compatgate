@@ -14,6 +14,10 @@
   dir: packages/bundler
   intents:
     - modern-wombats-attack
+"@compatgate/bundler@0.3.0":
+  dir: packages/bundler
+  intents:
+    - tall-poets-begin
 "@compatgate/core@0.1.0":
   dir: packages/core
   intents:
@@ -35,6 +39,10 @@
     - spicy-pots-behave
     - tiny-boxes-argue
     - tiny-wolves-swim
+"@compatgate/core@0.3.0":
+  dir: packages/core
+  intents:
+    - tall-poets-begin
 "@compatgate/eslint@0.1.0":
   dir: packages/eslint
   intents:
@@ -43,3 +51,7 @@
   dir: packages/eslint
   intents:
     - first-release
+"@compatgate/eslint@0.3.0":
+  dir: packages/eslint
+  intents:
+    - tall-poets-begin

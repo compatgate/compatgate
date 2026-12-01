@@ -1,5 +1,16 @@
 # @compatgate/bundler
 
+## 0.3.0
+
+### Minor Changes
+
+- The `extends` option of the core, of the bundler plugin and of `settings.compatgate` takes `{ allow: [...] }` objects too: base entries without a file, such as a list that a build tool computes.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @compatgate/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
