@@ -43,6 +43,10 @@
   dir: packages/core
   intents:
     - tall-poets-begin
+"@compatgate/core@0.3.1":
+  dir: packages/core
+  intents:
+    - sweet-bees-cheer
 "@compatgate/eslint@0.1.0":
   dir: packages/eslint
   intents:

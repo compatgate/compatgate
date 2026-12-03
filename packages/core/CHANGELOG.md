@@ -1,5 +1,11 @@
 # @compatgate/core
 
+## 0.3.1
+
+### Patch Changes
+
+- The native binary builds with pin-project-lite 0.2.19: crates.io yanked 0.2.17.
+
 ## 0.3.0
 
 ### Minor Changes
