@@ -66,7 +66,7 @@
     "@napi-rs/wasm-runtime": "^1.2.7",
     "@types/node": "catalog:",
     "ajv": "8.20.0",
-    "emnapi": "2.0.0-alpha.6",
+    "emnapi": "2.0.0-beta.5",
     "typescript": "catalog:"
   },
   "napi": {

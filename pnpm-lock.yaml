@@ -356,7 +356,7 @@ importers:
         version: 2.0.0-alpha.6
       '@napi-rs/cli':
         specifier: 'catalog:'
-        version: 3.11.1(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)(@types/node@22.20.7)(emnapi@2.0.0-alpha.6)(supports-color@8.1.1)
+        version: 3.11.1(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)(@types/node@22.20.7)(emnapi@2.0.0-beta.5)(supports-color@8.1.1)
       '@napi-rs/wasm-runtime':
         specifier: ^1.2.7
         version: 1.2.7(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)
@@ -367,8 +367,8 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
       emnapi:
-        specifier: 2.0.0-alpha.6
-        version: 2.0.0-alpha.6
+        specifier: 2.0.0-beta.5
+        version: 2.0.0-beta.5
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2712,8 +2712,8 @@ packages:
   electron-to-chromium@1.5.495:
     resolution: {integrity: sha512-dZcmtNbDI5oeT9uP9Z+D7h/H5C1mvBewDTLgZgo9WgyPmqOXSt2cmoCK99evPygUOn9lyXZ4w0Eb8APrkBjqBA==}
 
-  emnapi@2.0.0-alpha.6:
-    resolution: {integrity: sha512-+A54DE5YkbMVOa/0GDs3jhRmu2KnAFvOjEgAYuaPWdmF7A822PtB2znC23QbQ4l/qcC1ZFOrmvXVIuo9xWX2bg==}
+  emnapi@2.0.0-beta.5:
+    resolution: {integrity: sha512-ur3XijK1GgkdDGWLBtbVzZa029/hZ6Vy8JGUzrl/PpsmZ6GsCHiqZmRjC5pycQ+D77w/ut5f7O5XVaduf7rj3Q==}
     peerDependencies:
       node-addon-api: '>= 6.1.0'
     peerDependenciesMeta:
@@ -4289,7 +4289,7 @@ snapshots:
 
   '@mdn/browser-compat-data@8.1.11': {}
 
-  '@napi-rs/cli@3.11.1(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)(@types/node@22.20.7)(emnapi@2.0.0-alpha.6)(supports-color@8.1.1)':
+  '@napi-rs/cli@3.11.1(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)(@types/node@22.20.7)(emnapi@2.0.0-beta.5)(supports-color@8.1.1)':
     dependencies:
       '@inquirer/prompts': 8.8.1(@types/node@22.20.7)
       '@napi-rs/cross-toolchain': 1.0.5(supports-color@8.1.1)
@@ -4306,7 +4306,7 @@ snapshots:
     optionalDependencies:
       '@emnapi/core': 2.0.0-alpha.6
       '@emnapi/runtime': 2.0.0-alpha.6
-      emnapi: 2.0.0-alpha.6
+      emnapi: 2.0.0-beta.5
     transitivePeerDependencies:
       - '@napi-rs/cross-toolchain-arm64-target-aarch64'
       - '@napi-rs/cross-toolchain-arm64-target-armv7'
@@ -5880,7 +5880,7 @@ snapshots:
 
   electron-to-chromium@1.5.495: {}
 
-  emnapi@2.0.0-alpha.6: {}
+  emnapi@2.0.0-beta.5: {}
 
   encodeurl@2.0.0: {}
 
