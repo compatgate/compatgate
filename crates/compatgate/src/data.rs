@@ -301,7 +301,7 @@ fn name_index(text: &str) -> Option<u16> {
 /// members of the global object come last: `name` is `api.Window.name`, and `when` is inherited,
 /// `api.EventTarget.when`. The generator resolves every name, so a lookup is one binary search.
 ///
-/// With BCD 8.1.11 and @types/web 0.0.367 the parents of `Window` add only the members of `EventTarget`.
+/// With BCD 8.1.12 and @types/web 0.0.368 the parents of `Window` add only the members of `EventTarget`.
 /// A data update that gives the mixin parents BCD rows adds bare names here;
 /// `the_parents_of_window_add_only_the_event_target_members` in the globals detector lists them.
 pub(crate) fn global_feature(name: &str, is_new: bool) -> Option<FeatureId> {
@@ -607,7 +607,7 @@ mod tests {
     fn finds_member_features() {
         let find = |object, member| member_feature(object, member).map(FeatureId::as_str);
         assert_eq!(find("navigator", "share"), Some("api.Navigator.share"));
-        // @types/web 0.0.367 declares Document as an extension of Node.
+        // @types/web 0.0.368 declares Document as an extension of Node.
         assert_eq!(find("document", "contains"), Some("api.Node.contains"));
         assert_eq!(find("document", "querySelector"), Some("api.Document.querySelector"));
         assert_eq!(find("Object", "groupBy"), Some("javascript.builtins.Object.groupBy"));
