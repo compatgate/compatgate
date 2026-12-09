@@ -271,6 +271,7 @@ fn declared_names<'a>(semantic: &Semantic<'a>) -> HashSet<&'a str> {
             AstKind::PropertyDefinition(property) => key_name(&property.key),
             AstKind::AccessorProperty(property) => key_name(&property.key),
             AstKind::ObjectProperty(property) => key_name(&property.key),
+            AstKind::ObjectMethodProperty(property) => key_name(&property.key),
             AstKind::AssignmentExpression(assignment) => assignment.left.as_member_expression().and_then(property),
             _ => None,
         };
