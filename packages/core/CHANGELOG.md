@@ -1,5 +1,17 @@
 # @compatgate/core
 
+## 0.3.2
+
+### Patch Changes
+
+- The native binary builds with serde_json 1.0.157, which fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650, and with serde 1.0.230: crates.io yanked 1.0.229.
+
+- The core parses code with oxc 0.161.
+
+- The core resolves browserslist queries with browserslist-rs 0.23.0 and browserslist-data 0.4.1.
+
+- The support data comes from @mdn/browser-compat-data 8.1.12 and @types/web 0.0.368.
+
 ## 0.3.1
 
 ### Patch Changes

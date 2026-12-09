@@ -18,6 +18,10 @@
   dir: packages/bundler
   intents:
     - tall-poets-begin
+"@compatgate/bundler@0.3.2":
+  dir: packages/bundler
+  intents:
+    - fluffy-wolves-cry
 "@compatgate/core@0.1.0":
   dir: packages/core
   intents:
@@ -47,6 +51,13 @@
   dir: packages/core
   intents:
     - sweet-bees-cheer
+"@compatgate/core@0.3.2":
+  dir: packages/core
+  intents:
+    - friendly-cats-sell
+    - giant-toys-smoke
+    - mean-snails-matter
+    - nice-spoons-obey
 "@compatgate/eslint@0.1.0":
   dir: packages/eslint
   intents:
