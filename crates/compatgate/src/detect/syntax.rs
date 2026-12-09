@@ -5,8 +5,8 @@
 use oxc_ast::AstKind;
 use oxc_ast::ast::{
     AssignmentOperator, BinaryOperator, BindingPattern, ChainElement, ChainExpression, ClassType, Decorator,
-    Expression, Function, FunctionType, LogicalOperator, MethodDefinitionKind, MethodDefinitionType,
-    PropertyDefinitionType, PropertyKey, PropertyKind, UpdateOperator, VariableDeclarationKind,
+    Expression, Function, FunctionType, LogicalOperator, MethodDefinitionKind, MethodDefinitionType, ObjectMethodKind,
+    PropertyDefinitionType, PropertyKey, UpdateOperator, VariableDeclarationKind,
 };
 use oxc_semantic::{AstNodes, NodeId, Semantic};
 use oxc_span::{GetSpan, Span};
@@ -316,22 +316,25 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                 }
             }
             AstKind::ObjectProperty(it) => {
+                if it.shorthand {
+                    add(key::SHORTHAND_PROPERTIES, it.key.span());
+                }
+                if it.key.is_computed() {
+                    add(key::COMPUTED_PROPERTIES, member_key(source, it.span.start, &it.key));
+                }
+            }
+            AstKind::ObjectMethodProperty(it) => {
                 let key = || member_key(source, it.span.start, &it.key);
                 match it.kind {
-                    PropertyKind::Init => {
-                        if it.shorthand {
-                            add(key::SHORTHAND_PROPERTIES, it.key.span());
-                        }
-                        if it.method {
-                            add(key::SHORTHAND_METHODS, key());
-                            add(key::METHOD_DEFINITIONS, key());
-                        }
+                    ObjectMethodKind::Method => {
+                        add(key::SHORTHAND_METHODS, key());
+                        add(key::METHOD_DEFINITIONS, key());
                         if it.key.is_computed() {
                             add(key::COMPUTED_PROPERTIES, key());
                         }
                     }
-                    PropertyKind::Get if it.key.is_computed() => add(key::GET_COMPUTED, key()),
-                    PropertyKind::Set if it.key.is_computed() => add(key::SET_COMPUTED, key()),
+                    ObjectMethodKind::Get if it.key.is_computed() => add(key::GET_COMPUTED, key()),
+                    ObjectMethodKind::Set if it.key.is_computed() => add(key::SET_COMPUTED, key()),
                     _ => {}
                 }
             }
@@ -382,9 +385,7 @@ pub fn detect<'a>(semantic: &Semantic<'a>, ambient: &[bool], targets: &Targets) 
                     AstKind::MethodDefinition(method) => {
                         Some((after_decorators(method.span, &method.decorators), method.key.span()))
                     }
-                    AstKind::ObjectProperty(property) if property.method || property.kind != PropertyKind::Init => {
-                        Some((property.span.start, property.key.span()))
-                    }
+                    AstKind::ObjectMethodProperty(property) => Some((property.span.start, property.key.span())),
                     _ => None,
                 };
                 if let Some((start, key)) = member {
