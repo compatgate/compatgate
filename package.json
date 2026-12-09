@@ -21,8 +21,8 @@
   "devDependencies": {
     "@mdn/browser-compat-data": "8.1.12",
     "@types/web": "0.0.368",
-    "marked": "^18.3.0",
-    "oxfmt": "^0.80.0",
+    "marked": "^18.4.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "catalog:",
     "typescript": "catalog:",
     "verdaccio": "^7.0.2"
