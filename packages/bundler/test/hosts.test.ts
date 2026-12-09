@@ -359,7 +359,7 @@ describe('vite', () => {
       'src/App.vue': COMPONENT,
     });
     // plugin-vue gives a source map of a component in a build only when the build makes source maps.
-    const mapped = await viteHost.build(root, {}, { vue: true, sourcemap: true });
+    const mapped = await viteHost.build(root, {}, { vue: true });
     const found = lines(mapped.error);
     assert.equal(found.length, 1, mapped.error);
     assert.match(
@@ -368,7 +368,7 @@ describe('vite', () => {
     );
 
     // Without it, the map of the script ends at the code of plugin-vue, not at the .vue file.
-    const unmapped = lines((await viteHost.build(root, {}, { vue: true })).error);
+    const unmapped = lines((await viteHost.build(root, {}, { vue: true, sourcemap: false })).error);
     assert.equal(unmapped.length, 1, unmapped.join('\n'));
     assert.match(
       unmapped[0] ?? '',
@@ -383,6 +383,18 @@ describe('vite', () => {
     const response = await server.get('/src/App.vue');
     assert.equal(response.status, 500);
     assert.match(response.body, /\[compatgate\/exact\] src\/App\.vue:8:16: javascript\.builtins\.Object\.groupBy/);
+  });
+
+  test('a build without source maps shows the position in the transpiled module', async () => {
+    const { error } = await viteHost.build(createProject(PROJECT), {}, { sourcemap: false });
+    const found = lines(error);
+    assert.equal(found.length, 2, error);
+    for (const line of found) {
+      assert.match(
+        line,
+        /^\[compatgate\/exact\] src\/(match|split)\.ts:\d+:\d+ \(position in the transpiled module\): /,
+      );
+    }
   });
 
   test('a module without a source map shows the position in the transpiled module', async () => {

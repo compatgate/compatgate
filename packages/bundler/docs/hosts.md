@@ -54,7 +54,9 @@ set `origin` or `source`: compatgate sets them, and the key is a config error of
 The position is a line and a column, both from 1, in the source file. The plugin maps a finding through the
 source map of the loaders or plugins before it; the [table of hosts](model.md#hosts) names the map of each
 bundler. A loader of webpack and rspack gives the map only when the build makes source maps: with
-`devtool: false` there is no map. esbuild needs no map: the plugin checks the file itself.
+`devtool: false` there is no map. The build of Vite 8.4.2 or later makes the maps of its own transforms, such as
+the removal of TypeScript types, only when the build makes source maps (`build.sourcemap`); its dev server always
+makes them. esbuild needs no map: the plugin checks the file itself.
 
 A map often has one segment per token, and a syntax finding can start inside a token: `(?<=` inside a regular
 expression literal, or `??` in the segment of its left operand. When the source has the same text from the start of

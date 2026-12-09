@@ -185,8 +185,9 @@ A finding shows its confidence, the module, the position and the message of the 
 - **Advice.** The message advises to add the feature to the place of your entries: the nearest `compatgate.jsonc`
   of the module, or `compatgate.allow` when you pass `allow`.
 - **Positions.** The position is in the source file. The plugin maps it back through the source map of the
-  loaders or plugins before it. webpack and rspack give that map only when the build makes source maps: set
-  `devtool`. A module without a map shows the position in the checked code, with the note
+  loaders or plugins before it. webpack, rspack and the build of Vite 8.4.2 or later give that map only when the
+  build makes source maps: set `devtool` or `build.sourcemap` (`'hidden'` writes the maps without a reference in
+  the bundle). A module without a map shows the position in the checked code, with the note
   `(position in the transpiled module)`.
 - **Partial findings.** One partial feature can be in hundreds of places, mostly in `node_modules`. At the end of
   a build the warnings of one partial feature become one warning with the number of places and the first five:

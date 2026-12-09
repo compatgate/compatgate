@@ -347,6 +347,8 @@ async function buildVite(target: string, options: CompatgateBundlerOptions = OPT
       write: false,
       target,
       minify: false,
+      // Without source maps the build of Vite gives the plugins no map of its own transforms.
+      sourcemap: true,
       rolldownOptions: { input: join(fixture, 'src/index.ts') },
     },
   });
