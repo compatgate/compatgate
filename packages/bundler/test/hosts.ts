@@ -28,7 +28,10 @@ export interface HostBuildOptions {
   plugins?: unknown[];
   /** Adds `@vitejs/plugin-vue` (Vite only). */
   vue?: boolean;
-  /** `build.sourcemap` of Vite. */
+  /**
+   * `build.sourcemap` of Vite. Default: `true`. From Vite 8.4.2 a build without source maps gives the plugins no
+   * map of its own transforms, and a finding shows the position in the transpiled module.
+   */
   sourcemap?: boolean;
   /**
    * The target that the bundler lowers the syntax for: `build.target` of Vite, `transform.target` of Rolldown,
@@ -80,7 +83,7 @@ export const viteHost: Host = {
         plugins: [...(build.vue ? [vue()] : []), ...((build.plugins ?? []) as PluginOption[]), compatgateVite(options)],
         build: {
           write: false,
-          sourcemap: build.sourcemap ?? false,
+          sourcemap: build.sourcemap ?? true,
           ...(build.target === undefined ? {} : { target: build.target }),
           rolldownOptions: { input: entry(root), external: build.external },
         },
