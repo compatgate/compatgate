@@ -3,16 +3,16 @@ packages:
   - conformance
 
 catalog:
-  '@napi-rs/cli': ^3.11.1
-  '@rspack/core': ^2.3.6
+  '@napi-rs/cli': ^3.12.0
+  '@rspack/core': ^2.3.7
   '@swc/core': ^1.16.30
   '@types/node': ^22
   '@vitejs/plugin-vue': ^6.1.1
   esbuild: ^0.28.2
   eslint: ^10.15.0
   oxlint: ^1.96.0
-  rolldown: ^1.3.3
-  rollup: ^4.69.3
+  rolldown: ^1.4.0
+  rollup: ^4.70.2
   swc-loader: ^0.2.7
   typescript: 7.0.2
   unplugin: ^3.7.0
