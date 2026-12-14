@@ -19,8 +19,8 @@
     "change": "pnpm change"
   },
   "devDependencies": {
-    "@mdn/browser-compat-data": "8.1.12",
-    "@types/web": "0.0.368",
+    "@mdn/browser-compat-data": "8.1.13",
+    "@types/web": "0.0.369",
     "marked": "^18.4.0",
     "oxfmt": "^0.81.0",
     "oxlint": "catalog:",
