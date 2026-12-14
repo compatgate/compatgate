@@ -221,11 +221,11 @@ importers:
   .:
     devDependencies:
       '@mdn/browser-compat-data':
-        specifier: 8.1.12
-        version: 8.1.12
+        specifier: 8.1.13
+        version: 8.1.13
       '@types/web':
-        specifier: 0.0.368
-        version: 0.0.368
+        specifier: 0.0.369
+        version: 0.0.369
       marked:
         specifier: ^18.4.0
         version: 18.4.0
@@ -811,8 +811,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@mdn/browser-compat-data@8.1.12':
-    resolution: {integrity: sha512-4/i7u+KCjhfpOcjfb+zpRKytIBMXUX9gLfjqA6EAAUhtOdpXHFqh+gW4VovJti1kWNTwpeaFQCyqV4GtHp2EQA==}
+  '@mdn/browser-compat-data@8.1.13':
+    resolution: {integrity: sha512-g1JR8GXfzPYUt7VhVAFmA+/hi9YwrLVe1ZphkICGj99WntzAvRZz1Saycfv/7DKleDGKHY0pUonJhDDAf4JQiQ==}
 
   '@napi-rs/cli@3.11.1':
     resolution: {integrity: sha512-OGgD7qK01x5/YXHvOadEhgIsCHxw87WMnE7cPMvHAgStsCZJS+hVOu8KtWXj+vBeVwH/Ufi0S1jUD+Djqn3r+w==}
@@ -2187,8 +2187,8 @@ packages:
   '@types/picomatch@4.0.3':
     resolution: {integrity: sha512-iG0T6+nYJ9FAPmx9SsUlnwcq1ZVRuCXcVEvWnntoPlrOpwtSTKNDC9uVAxTsC3PUvJ+99n4RpAcNgBbHX3JSnQ==}
 
-  '@types/web@0.0.368':
-    resolution: {integrity: sha512-002m3+xgOrXeJCuB2oRFRItsf3jem2QqPUv4yinJND8hddcnTa/Kdz5DRRMP4MGvqgywRLMsriM3YdVm2UU/HA==}
+  '@types/web@0.0.369':
+    resolution: {integrity: sha512-X6kzi1UGKJJ1QuvkRcpWUfjc3M++sM9iHEZe9epcZR9pj4UH5Ecqrkya8ngVqLzE64MxECLe100/D3NTsn15TA==}
 
   '@typescript-eslint/parser@8.74.0':
     resolution: {integrity: sha512-ecr8AYdig7avVkxaHdQvxHnIJ/mOyliO4Gv/uWF8q69vBew/z3sexqBwHUZX5Vql+Ns0w4sH6gBLkICGbOvJkA==}
@@ -4404,7 +4404,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@mdn/browser-compat-data@8.1.12': {}
+  '@mdn/browser-compat-data@8.1.13': {}
 
   '@napi-rs/cli@3.11.1(@emnapi/core@2.0.0-alpha.6)(@emnapi/runtime@2.0.0-alpha.6)(@types/node@22.20.7)(emnapi@2.0.0-alpha.6)(supports-color@8.1.1)':
     dependencies:
@@ -5255,7 +5255,7 @@ snapshots:
 
   '@types/picomatch@4.0.3': {}
 
-  '@types/web@0.0.368': {}
+  '@types/web@0.0.369': {}
 
   '@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
